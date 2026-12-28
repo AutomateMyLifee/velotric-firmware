@@ -376,3 +376,18 @@ sends both to mirror the app exactly.
 The flasher now: 0x53 OK → finds 0xA2 in the ack window → replies 0xA3 →
 then sends chunks (and aborts cleanly if no 0xA2 appears). The
 type-the-filename confirmation prompt was removed on request.
+
+
+## Full re-validation before attempt 3 (2026-12-28)
+
+Replayed the entire captured session against the current flasher:
+prelude 13/13, 0x52, 0xA3 echo (from the bike's 0xA2 payload),
+1070/1070 chunks, 0x56, 0x5b — all byte-exact; reverse check found zero
+capture frames we don't send. Mid-transfer the phone sends nothing but
+chunks and the bike nothing but `0x55` acks — no hidden keepalives.
+Timing detail this surfaced: ALL ten 0x5A install-progress frames arrive in a
+burst right after 0x57 (records 7758–7769, app sends 0x5b 13 records after
+its 0x56) — i.e. inside the 0x56 response window, so the flasher now reads
+them from the collected responses instead of waiting on the notification
+queue. The 0x5A "progress" burst is a completion report, not a live install
+bar (the FM writes the image during chunk transfer).
