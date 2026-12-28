@@ -86,6 +86,11 @@ async def run_phase(mac, label, tid, crc, size, prelude):
             if r.cmd == 0x53:
                 status = r.payload[-1] if r.payload else None
                 print(f"  0x53 ack: {r.payload.hex()}  (status 0x{status:02X})")
+        # complete the storage handshake like the app does (record 4516)
+        a2 = next((r for r in rs if r.cmd == 0xA2), None)
+        if a2 is not None:
+            await ble.send_frame(frame(0xA3, a2.payload), wait_for_response=1.0)
+            print(f"  >>> replied 0xA3 {a2.payload.hex()} (storage handshake)")
         print("  listening for status broadcasts…")
         seen = await collect_status(ble, LISTEN_S)
         if not seen:

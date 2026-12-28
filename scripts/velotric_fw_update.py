@@ -151,11 +151,8 @@ async def main() -> int:
     from velotric_ble_test import VelotricBLE as _B, find_device as _F
     VelotricBLE, find_device = _B, _F
 
-    print("\n*** THIS FLASHES FIRMWARE OVER BLE. A FAILED UPDATE CAN BRICK THE ***")
-    print("*** TARGET COMPONENT. TYPE THE FILE NAME TO PROCEED:              ***")
-    if input("> ").strip() != path.name:
-        print("aborted")
-        return 1
+    print("\n*** THIS FLASHES FIRMWARE OVER BLE — A BAD IMAGE CAN BRICK THE TARGET. ***")
+    print(f"*** target: {name} (id {tid}), file: {path.name} ***")
 
     mac = opt.get("mac") or (opt.get("qr", "").split("##")[1].upper() if "qr" in opt else None)
     mac = mac or await find_device()
@@ -196,6 +193,17 @@ async def main() -> int:
                   f"{[(hex(r.cmd), r.payload.hex()) for r in rs]}")
         else:
             raise SystemExit("bike refused OTA start")
+
+        # REQUIRED HANDSHAKE: after 0x53 the bike sends 0xA2 [target][00][00]
+        # and waits for us to echo it as 0xA3. Until it gets the 0xA3 it acks
+        # every chunk with 0x55 [01][00] WITHOUT storing anything, then fails
+        # with error 0x04 (update-attempt-log_2-failed.log). Captured session:
+        # bike 0xA2 at record 4515 -> phone 0xA3 at 4516 -> chunk 1 stored.
+        a2 = next((r for r in rs if r.cmd == 0xA2), None)
+        if a2 is None:
+            raise SystemExit("no 0xA2 handshake frame after 0x53 — aborting")
+        await ble.send_frame(frame(0xA3, a2.payload), wait_for_response=2.0)
+        print(f"0xA2 {a2.payload.hex()} -> replied 0xA3 (storage armed)")
 
         sent = 0
         t0 = time.monotonic()

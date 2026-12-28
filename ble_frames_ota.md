@@ -350,3 +350,29 @@ Other facts from the probes:
 The flasher now sends the prelude (prints running versions from 0x51 / HW
 versions from 0x5D as a pre-flight sanity line). Probe result printing fixed:
 errored phases now report INCONCLUSIVE instead of a false "GATE OPEN".
+
+
+## RESOLVED (2): the REAL storage gate — the 0xA2 → 0xA3 handshake
+
+The prelude alone was NOT enough: with the full prelude replayed, the bike
+still acked chunk 1 with `0x55 [01][00]` (not storing) —
+`captures/update-attempt-log_2-failed.log`. Diffing the captured session
+record-by-record at the 0x53/chunk-1 boundary found the missing step:
+
+    record 4515: bike → phone  0x53 [01][00]  (OK)
+    record 4515: bike → phone  0xA2 [01][00][00]   <- handshake offer
+    record 4516: phone → bike  0xA3 [01][00][00]    <- phone echoes it  *** WE NEVER SENT THIS ***
+    record 4518: phone → bike  0x54 chunk 1
+    record 4520: bike → phone  0x55 [00][00]  (stored!)
+
+The bike will not store a single chunk until its 0xA2 is echoed back as 0xA3
+(same payload). Until then it acks every chunk with `0x55 [01][00]`, shows the
+update screen at 0%, and eventually fails with 0x04 — which retroactively
+explains ALL three failed attempts (no-prelude, no-A3; prelude, no-A3) and the
+"bike waiting for frames" observation in probe log 2. Whether the prelude is
+strictly required in addition to the 0xA3 handshake is untested; the flasher
+sends both to mirror the app exactly.
+
+The flasher now: 0x53 OK → finds 0xA2 in the ack window → replies 0xA3 →
+then sends chunks (and aborts cleanly if no 0xA2 appears). The
+type-the-filename confirmation prompt was removed on request.
