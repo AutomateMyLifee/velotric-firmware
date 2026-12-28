@@ -173,29 +173,37 @@ class VelotricFrame:
 
     @classmethod
     def parse(cls, data: bytes) -> list['VelotricFrame']:
-        """Parse one or more frames from notification data"""
+        """Parse one or more frames from notification data.
+
+        Length-based: the seq byte IS the payload length, so a frame is
+        CA 85 <cmd> <seq> <payload[seq]> <chk> 0C and spans seq+6 bytes.
+        The old version scanned for the first 0x0C terminator byte, which
+        corrupts any frame whose payload CONTAINS 0x0C — e.g. the chunk-ack
+        progress byte hitting 12% (0x0C) broke the transfer at chunk 129
+        (update-attempt-log_3-failed.log: valid ack `ca855502000ceb0c`
+        parsed as an empty payload, chunk retried 3x, update aborted).
+        """
         frames = []
         i = 0
-        while i < len(data):
-            if i + 1 >= len(data):
+        n = len(data)
+        while i < n:
+            if i + 1 >= n:
                 break
-            if data[i] == 0xCA and data[i+1] == 0x85:
-                j = i + 2
-                while j < len(data) and data[j] != cls.TERMINATOR:
-                    j += 1
-                if j < len(data) and data[j] == cls.TERMINATOR:
-                    frame_data = data[i:j+1]
-                    if len(frame_data) >= 5:
-                        cmd = frame_data[2]
-                        seq = frame_data[3]
-                        checksum = frame_data[-2]
-                        payload = frame_data[4:-2]
-                        frames.append(cls(cmd, seq, payload, checksum))
-                    i = j + 1
-                else:
-                    break
-            else:
-                i += 1
+            if data[i] == 0xCA and data[i + 1] == 0x85:
+                if i + 3 >= n:
+                    break  # truncated header
+                plen = data[i + 3]
+                end = i + 4 + plen + 2  # past payload + chk + terminator
+                if end <= n and data[end - 1] == cls.TERMINATOR:
+                    frame_data = data[i:end]
+                    frames.append(cls(frame_data[2], frame_data[3],
+                                      bytes(frame_data[4:-2]), frame_data[-2]))
+                    i = end
+                    continue
+                # malformed/truncated: resync to the next header
+                i += 2
+                continue
+            i += 1
         return frames
 
     def to_bytes(self) -> bytes:

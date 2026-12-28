@@ -407,3 +407,26 @@ everywhere (matches the app), plus `stop_cmds` early-exit in send_frame so
 each frame returns as soon as its expected reply lands (0xA2 for the 0x52,
 0x55 per chunk, 0x57 for the 0x56) instead of always burning the full wait
 window.
+
+
+## Attempt 3: parser bug at 12% — chunk-ack progress byte = 0x0C (2026-12-28)
+
+Attempt 3 (with prelude + 0xA3 handshake + Write Commands) transferred chunks
+1-128 perfectly (`0x55 [00][progress]` climbing 0->11%, bike % in lockstep),
+then broke at exactly chunk 129. Cause: VelotricFrame.parse() scanned for the
+first 0x0C byte to terminate frames, but 0x0C is ALSO a legal payload value —
+the chunk-ack progress byte hit 12% (0x0C) for the first time at chunk ~128,
+so the valid ack `ca855502000ceb0c` was mangled into an empty-payload frame;
+the flasher saw "no ack", retried chunk 129 3x (each ack mangled the same
+way), aborted, and the bike timed out into "update failed". The bike was
+fine throughout — duplicates of chunk 129 were re-acked with the same
+progress, i.e. duplicate chunks are idempotent.
+
+Fix: parse is now LENGTH-BASED (seq byte IS the payload length; frame spans
+seq+6 bytes; resync to next CA85 on malformed data). Unit-tested against the
+exact failing ack, concatenated frames, 0x5A install progress, battery
+payloads, and garbage-resync cases.
+
+NOTE: the HA integration's custom_components/velotric/ble_client.py has its
+own frame parser that may share this 0x0C-in-payload flaw — check before next
+HA release.
