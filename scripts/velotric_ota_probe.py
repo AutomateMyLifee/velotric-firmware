@@ -32,28 +32,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from velotric_ble_test import VelotricBLE, find_device  # noqa: E402
-from velotric_fw_update import crc8, frame  # noqa: E402
+from velotric_fw_update import APP_PRELUDE, crc8, frame  # noqa: E402
 
 BIN_DIR = Path(__file__).resolve().parent.parent / "bin" / "tempo_r01"
 LISTEN_S = 8.0
-
-# Exact phone->bike frames the app sent before its successful 0x52
-# (btsnoop records 4476-4510, checksums verified).
-APP_PRELUDE = [
-    ("0x72 batt sub1", "ca85720101c20c"),
-    ("0x72 batt sub2", "ca85720102c10c"),
-    ("0x72 batt sub3", "ca85720103c00c"),
-    ("0x72 batt sub4", "ca85720104c70c"),
-    ("0x50 fw query", "ca85500100e10c"),
-    ("0x70", "ca85700104c50c"),
-    ("0x80", "ca85800100310c"),
-    ("0x5C hw query", "ca855c0100ed0c"),
-    ("0xA4 sub 1d", "ca85a4031d00050f0c"),
-    ("0xA7 sub 1d", "ca85a7031d00050c0c"),
-    ("0xA4 sub 1e", "ca85a40b1e6174768789a0a2b0b2c1ad0c"),
-    ("0xA7 sub 1e", "ca85a70b1e6174768789a0a2b0b2c1ae0c"),
-    ("0x7D heartbeat", "ca857d00cd0c"),
-]
 
 
 async def collect_status(ble, seconds):
@@ -85,6 +67,7 @@ async def run_phase(mac, label, tid, crc, size, prelude):
         print("  connect failed")
         return None
     seen = []
+    ok = True
     try:
         await ble.enable_notifications()
         if not await ble.run_auth_sequence():
@@ -111,12 +94,13 @@ async def run_phase(mac, label, tid, crc, size, prelude):
         raise
     except Exception as e:  # noqa: BLE001 — report, keep phases independent
         print(f"  phase error: {e!r}")
+        ok = False
     finally:
         try:
             await ble.disconnect()
         except Exception:
             pass
-    return seen
+    return seen if ok else None
 
 
 async def main() -> int:
@@ -143,13 +127,15 @@ async def main() -> int:
           "(power-cycle), turn it ON, then press ENTER… ")
     r1 = await run_phase(mac, "1: different file, no prelude",
                          1, crc8(v37), len(v37), prelude=False)
-    print(f"\n  PHASE 1 RESULT: {'GATE OPEN' if r1 == [] else f'gate status: {r1}'}")
+    print(f"\n  PHASE 1 RESULT: "
+          f"{'INCONCLUSIVE (phase errored)' if r1 is None else ('GATE OPEN' if r1 == [] else f'gate status: {r1}')}")
 
     input("\nPhase 2 (V040, app prelude): clear the error on the bike "
           "(power-cycle), turn it ON, then press ENTER… ")
     r2 = await run_phase(mac, "2: same image, app prelude",
                          1, crc8(v40), len(v40), prelude=True)
-    print(f"\n  PHASE 2 RESULT: {'GATE OPEN' if r2 == [] else f'gate status: {r2}'}")
+    print(f"\n  PHASE 2 RESULT: "
+          f"{'INCONCLUSIVE (phase errored)' if r2 is None else ('GATE OPEN' if r2 == [] else f'gate status: {r2}')}")
 
     print("\nReading:")
     print("  P1 open + P2 closed  -> same-image gate; patched files will flash")

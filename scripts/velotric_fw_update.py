@@ -43,6 +43,27 @@ MAX_RETRY = 3
 TARGET_BY_CODE = {"DP": 1, "MC": 2, "BL": 3, "PB": 4, "LK": 5, "BE": 6, "UI": 7, "FM": 8}
 NAME_BY_ID = {v: k for k, v in TARGET_BY_CODE.items()}
 
+# Exact phone->bike frames the app sends before its 0x52 (btsnoop records
+# 4476-4510 of the successful V037->V040 capture, checksums verified).
+# REQUIRED: without this prelude the bike acks 0x53 OK but enters the
+# "firmware file error" state 0x04 and never stores chunks (proved by
+# velotric_ota_probe.py phase experiments, 2026-12-28).
+APP_PRELUDE = [
+    ("0x72 batt sub1", "ca85720101c20c"),
+    ("0x72 batt sub2", "ca85720102c10c"),
+    ("0x72 batt sub3", "ca85720103c00c"),
+    ("0x72 batt sub4", "ca85720104c70c"),
+    ("0x50 fw query", "ca85500100e10c"),
+    ("0x70", "ca85700104c50c"),
+    ("0x80", "ca85800100310c"),
+    ("0x5C hw query", "ca855c0100ed0c"),
+    ("0xA4 sub 1d", "ca85a4031d00050f0c"),
+    ("0xA7 sub 1d", "ca85a7031d00050c0c"),
+    ("0xA4 sub 1e", "ca85a40b1e6174768789a0a2b0b2c1ad0c"),
+    ("0xA7 sub 1e", "ca85a70b1e6174768789a0a2b0b2c1ae0c"),
+    ("0x7D heartbeat", "ca857d00cd0c"),
+]
+
 
 def crc8(data: bytes) -> int:
     """CRC-8, poly 0x07, init 0, no reflection (crclib Crc8). Verified 0x57
@@ -149,12 +170,19 @@ async def main() -> int:
         if not await ble.run_auth_sequence():
             raise SystemExit("auth failed")
 
-        print("\n=== 0x5C hardware versions ===")
-        rs = await ble.send_frame(frame(0x5C, b"\x00"), wait_for_response=5.0)
-        for r in rs:
-            if r.cmd == 0x5D:
-                print("  " + "".join(chr(c) if 32 <= c < 127 else " "
-                                     for c in r.payload))
+        print("\n=== app prelude (REQUIRED — arms the update engine) ===")
+        for name, hexs in APP_PRELUDE:
+            rs = await ble.send_frame(bytes.fromhex(hexs), wait_for_response=0.5)
+            print(f"  >>> {name}")
+            for r in rs:
+                if r.cmd == 0x51:  # running firmware versions
+                    txt = "".join(chr(c) if 32 <= c < 127 else " "
+                                  for c in r.payload)
+                    print(f"      bike runs: {txt}")
+                elif r.cmd == 0x5D:  # hardware versions
+                    txt = "".join(chr(c) if 32 <= c < 127 else " "
+                                  for c in r.payload)
+                    print(f"      hw: {txt}")
 
         print("\n=== 0x52 start OTA ===")
         for attempt in range(MAX_RETRY):

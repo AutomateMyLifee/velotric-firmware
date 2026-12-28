@@ -322,3 +322,31 @@ the 0x52 start for (A) the running V040 image and (B) the V037 file, watches
 the 0x7C broadcasts for ~12 s, then disconnects. Bike cancels update mode on
 disconnect; nothing is written. Expect "update failed" screen until the next
 power cycle — harmless.
+
+
+## RESOLVED: the 0x04 gate is a missing PRELUDE, not a same-image check
+
+Probe log 2 (two runs) settled it:
+- V037 (different file), NO prelude -> 0x53 OK then `0x7C [04]` again.
+- V040 (same image), WITH the app prelude replayed -> 0x53 OK, **no [04]
+  broadcasts**, bike entered update mode and waited for chunks (display showed
+  the update screen; failure only appeared after the script disconnected —
+  the bike timed out waiting for data, ~8-10 s after 0x52 it drops the link).
+
+So the update engine must be ARMED by the app's prelude before the 0x52:
+`0x72 x4 -> 0x50 -> 0x70 -> 0x80 -> 0x5C -> 0xA4/0xA7 x2 -> 0x7D`
+(exact frames in `velotric_fw_update.py::APP_PRELUDE`). Without it the bike
+reports "firmware file error" (0x04) and never stores chunks. There is no
+same-image or version gate observed.
+
+Other facts from the probes:
+- The failure state PERSISTS across BLE disconnect — power-cycle the bike
+  between attempts or the next session inherits [04].
+- Auth can intermittently fail after a failed update session (0x11 payload 01)
+  — also cleared by power-cycling.
+- 0xA4 is echoed by the bike as 0xA6 + 0xA5 (settings/mode sync family).
+- The bike drops the link ~8-10 s after a 0x52 that receives no chunks.
+
+The flasher now sends the prelude (prints running versions from 0x51 / HW
+versions from 0x5D as a pre-flight sanity line). Probe result printing fixed:
+errored phases now report INCONCLUSIVE instead of a false "GATE OPEN".
