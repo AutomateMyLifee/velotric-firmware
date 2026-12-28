@@ -219,17 +219,18 @@ Each step gates the next; stop and investigate if the bike refuses (0x53/0x55).
 cd velotric-firmware/scripts
 
 # 1) dry-run: prints target id / CRC8 / first+last frames, no BLE
-python3 velotric_fw_update.py --file ../bin/tempo_r01/SWDP-DT-R01-1-V037.bin --dry-run
-#    expect: target id 1 = DP, crc8 0x41, 1060 chunks
+python3 velotric_fw_update.py --file ../bin/tempo_r01/SWDP-DT-R01-1-V040.bin --dry-run
+#    expect: target id 1 = DP, crc8 0xE4, 1070 chunks
 
 # 2) live rehearsal — re-flash the exact image the display already runs.
 #    Script asks to retype the filename before writing anything.
-python3 velotric_fw_update.py --qr 'SERIAL##MAC##KEY' \
-    --file ../bin/tempo_r01/SWDP-DT-R01-1-V037.bin
-#    or --mac 4C:E1:75:82:D9:DC (auth is codebook-based, no key needed)
+python3 velotric_fw_update.py --mac 4C:E1:75:82:D9:DC \
+    --file ../bin/tempo_r01/SWDP-DT-R01-1-V040.bin
+#    (or --qr 'SERIAL##MAC##KEY'; auth is codebook-based, no key needed)
 
-# 3) after the bike reboots: verify versions read back V037
-#    (HA firmware sensors, or velotric_ble_test.py query_firmware)
+# 3) the bike POWERS OFF at the end (normal). Switch it back on and
+#    verify versions read back V040 (HA firmware sensors, or
+#    velotric_ble_test.py query_firmware)
 ```
 
 Notes: chunk frames are 244 B — BlueZ negotiates MTU ≥ 247 by default; if the
