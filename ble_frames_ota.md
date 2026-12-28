@@ -290,3 +290,35 @@ live 0x5A progress, and prints the expected power-off.
 
 Implication for experiments: the bike is now on V040, so the zero-delta
 rehearsal and first patch test target **V040**.
+
+
+## Zero-delta rehearsal FAILED — update error 0x04 (2026-12-28)
+
+Attempt log: `captures/update-attempt-log_1-failed.log`. Re-flashing V040 onto a
+display already running V040: 0x52/0x53 accepted ([01][00] OK, plus 0xA2
+[01 00 00] like the app session), chunks 1–18 acked `0x55 [01][00]` — but the
+bike broadcast `0x7C [01][04]` right after 0x53, BEFORE chunk 1, and the
+display showed "update failed 0X04". No chunks were lost; the bike kept
+running V040 fine after power cycle.
+
+Decoded:
+- App error table (firmware_update_controller.dart) for transfer results:
+  **4 = "固件包文件错误" = "Firmware file error, try again!"**, 2 = retries
+  exceeded, 6 = data transmission failed, -2 = BLE disconnected.
+- 0x7C (bike heartbeat) carries the update status byte when non-empty;
+  `[04]` = file-error state. The successful app session shows NO non-empty
+  0x7C during OTA. App chunk acks are `0x55 [00][percent]` (progress counter);
+  in our failed run they were `0x55 [01][00]` — different first byte, progress
+  stuck at 0, i.e. the bike never started storing the image.
+- Timing (failure decided before chunk 1) + "file error" semantics + identical
+  frames to the successful app session ⇒ hypothesis: the update engine
+  compares the announced file (CRC8/size in 0x52, or version from chunk 1)
+  against the running image and refuses a same-image re-flash. The app never
+  does this (only pushes newer versions), so the capture couldn't show the
+  gate.
+
+Diagnostic (safe, no chunks sent): `scripts/velotric_ota_probe.py` sends only
+the 0x52 start for (A) the running V040 image and (B) the V037 file, watches
+the 0x7C broadcasts for ~12 s, then disconnects. Bike cancels update mode on
+disconnect; nothing is written. Expect "update failed" screen until the next
+power cycle — harmless.
