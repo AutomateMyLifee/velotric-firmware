@@ -1,0 +1,10 @@
+// FUN_08015d04 @ 08015d04
+
+void FUN_08015d04(void)
+
+{
+  FUN_0801fb04(0x5d,10,s_TIME_SETTING_08015d34,0xffff,0,DAT_08015d30);
+  FUN_0801f290(0x9c,0x4f,0x24d,0);
+  return;
+}
+

@@ -1,0 +1,98 @@
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/hermes/.config/ghidra/ghidra_11.3.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/hermes/.config/ghidra/ghidra_11.3.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (1369 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (SSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Trust manager disabled, cacerts have not been set (ApplicationTrustManagerFactory)  
+INFO  Headless startup complete (5195 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 57 extension points (18 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/hermes/projects/velotric-firmware/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/Jython/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/SwiftDemangler/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Creating project: /home/hermes/projects/velotric-firmware/ghidra_proj2/velotric (HeadlessAnalyzer)  
+INFO  Creating project: /home/hermes/projects/velotric-firmware/ghidra_proj2/velotric (DefaultProject)  
+INFO  REPORT: Processing input files:  (HeadlessAnalyzer)  
+INFO       project: /home/hermes/projects/velotric-firmware/ghidra_proj2/velotric (HeadlessAnalyzer)  
+INFO  IMPORTING: file:///tmp/SWDP-V040.elf (HeadlessAnalyzer)  
+WARN  Using unknown opinion: Executable and Linking Format (ELF), ARM:LE:32:Cortex:default (LcsHintLoadSpecChooser)  
+INFO  Using Loader: Executable and Linking Format (ELF) (AutoImporter)  
+INFO  Using Language/Compiler: ARM:LE:32:Cortex:default (AutoImporter)  
+INFO  Using Library Search Path: [., /bin, /lib, /lib64, /lib/x86_64-linux-gnu, /lib/aarch64-linux-gnu, /usr/bin, /usr/lib, /usr/X11R6/bin, /usr/X11R6/lib, /usr/java/packages/lib, /usr/lib64] (AutoImporter)  
+INFO  Additional info:
+Loading file:///tmp/SWDP-V040.elf?MD5=41e0fab20de2cf297cf5e69b2c162e05...
+------------------------------------------------
+
+ (AutoImporter)  
+INFO  IMPORTING: Loaded 0 additional files (HeadlessAnalyzer)  
+INFO  ANALYZING all memory and code: file:///tmp/SWDP-V040.elf (HeadlessAnalyzer)  
+INFO  Packed database cache: /var/tmp/hermes-ghidra/packed-db-cache (PackedDatabaseCache)  
+INFO  Applied data type archive: generic_clib (ApplyDataArchiveAnalyzer)  
+INFO  -----------------------------------------------------
+    ARM Constant Reference Analyzer            4.623 secs
+    ARM Symbol                                 0.000 secs
+    ASCII Strings                              0.428 secs
+    Apply Data Archives                        0.734 secs
+    Call Convention ID                         0.013 secs
+    Call-Fixup Installer                       0.023 secs
+    Create Address Tables                      0.043 secs
+    Create Address Tables - One Time           0.067 secs
+    Create Function                            0.410 secs
+    Data Reference                             0.196 secs
+    Decompiler Switch Analysis                15.563 secs
+    Demangler GNU                              0.012 secs
+    Disassemble                                2.187 secs
+    Disassemble Entry Points                   0.146 secs
+    Embedded Media                             0.026 secs
+    External Entry References                  0.000 secs
+    Function Start Pre Search                  0.019 secs
+    Function Start Search                      0.304 secs
+    Function Start Search After Code           0.207 secs
+    Function Start Search After Data           0.232 secs
+    Function Start Search delayed - One Time   0.082 secs
+    Non-Returning Functions - Discovered       0.133 secs
+    Non-Returning Functions - Known            0.002 secs
+    Reference                                  0.378 secs
+    Shared Return Calls                        0.076 secs
+    Stack                                      2.792 secs
+    Subroutine References                      0.258 secs
+    Subroutine References - One Time           0.002 secs
+-----------------------------------------------------
+     Total Time   28 secs
+-----------------------------------------------------
+ (AutoAnalysisManager)  
+INFO  REPORT: Analysis succeeded for file: file:///tmp/SWDP-V040.elf (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/hermes/projects/velotric-firmware/ghidra_scripts/dump_recon.py (HeadlessAnalyzer)  
+('dump_recon: wrote', '/home/hermes/projects/velotric-firmware/ghidra_out')
+INFO  ANALYZING changes made by post scripts: file:///tmp/SWDP-V040.elf (HeadlessAnalyzer)  
+INFO  REPORT: Post-analysis succeeded for file: file:///tmp/SWDP-V040.elf (HeadlessAnalyzer)  
+INFO  REPORT: Save succeeded for: /SWDP-V040.elf (velotric:/SWDP-V040.elf) (HeadlessAnalyzer)  
+INFO  REPORT: Import succeeded (HeadlessAnalyzer)  

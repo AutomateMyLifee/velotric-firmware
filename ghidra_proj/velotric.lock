@@ -1,0 +1,9 @@
+#Ghidra Lock File
+#Sun Dec 27 21:12:40 PST 2026
+<META>\ Supports\ File\ Channel\ Locking=Channel Lock
+Hostname=hermes-agent
+OS\ Architecture=amd64
+OS\ Name=Linux
+OS\ Version=7.0.14-24-pve
+Timestamp=12/27/26, 9\:12\u202FPM
+Username=hermes

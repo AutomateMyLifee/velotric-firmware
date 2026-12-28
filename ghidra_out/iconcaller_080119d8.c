@@ -1,0 +1,29 @@
+// FUN_080119d8 @ 080119d8
+
+undefined8 FUN_080119d8(uint param_1)
+
+{
+  uint uVar1;
+  
+  uVar1 = param_1;
+  if (100 < param_1) {
+    uVar1 = 100;
+  }
+  if (uVar1 == 0) {
+    FUN_0801f290(100,0x30,0x3d,0);
+  }
+  else {
+    FUN_0801f248(0x67,0x33,4,0x27,0x2e8b);
+    FUN_0801f290(0x67,0x33,0x3f,0);
+    FUN_0801f290(0x67,0x56,0x3e,0);
+    uVar1 = (uVar1 * 0x66) / 100 & 0xffff;
+    FUN_0801f248(0x6b,0x33,uVar1,0x27,0x2e8b);
+    FUN_0801f248(uVar1 + 0x6b & 0xffff,0x33,4,0x27,0x2e8b);
+    FUN_0801f290(uVar1 + 0x6b & 0xffff,0x33,0x4e,0);
+    FUN_0801f290(uVar1 + 0x6b & 0xffff,0x56,0x4d,0);
+    param_1 = 0;
+    FUN_0801f248(uVar1 + 0x6f & 0xffff,0x33,0x6e - (uVar1 + 8) & 0xffff,0x27);
+  }
+  return CONCAT44(0x56,param_1);
+}
+

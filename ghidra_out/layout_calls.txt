@@ -1,0 +1,12 @@
+080163cc (FUN_080163cc): 0xcf, iVar2 + 0x5f, 0x2d, &local_2c, uVar1, 1
+08016aa0 (FUN_08016aa0): 0xbd, 0x3c, 0x42, &local_28
+08016bd4 (FUN_08016bd4): 0x22, 0x79, 0x2d, &local_28
+08016c88 (FUN_08016c88): 0xc3, 0x79, 0x4b, &local_28
+08016d24 (FUN_08016d24): 0xc5, 0x79, 0x42, &local_2c, uVar1, 1
+08016de0 (FUN_08016de0): 0x32, 0x79, 0x1e, &local_28
+08016ea8 (FUN_08016ea8): 0x2f, iVar2 + 0x5f, 0x2d, &local_2c, uVar1, 1
+080171a8 (FUN_080171a8): 0x1a, 0x3c, 0x42, &local_28
+08017270 (FUN_08017270): 0xb, 0x79, 0x75, &local_2c, uVar1, 1
+0801732c (FUN_0801732c): 0xa4, 0x79, 0x7f, &local_34, uVar1, 1
+08017498 (FUN_08017498): 0xa9, 0x3c, 0x91, &local_30, uVar1, 1
+080175c8 (FUN_080175c8): 0xb, 0x3c, 0x74, &local_2c, uVar1, 1

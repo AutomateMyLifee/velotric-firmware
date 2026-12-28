@@ -1,0 +1,10 @@
+// FUN_08014fd4 @ 08014fd4
+
+void FUN_08014fd4(void)
+
+{
+  FUN_0801fb04(0x3b,10,s_SENSOR_CALIBRATION_08015004,0xffff,0,DAT_08015000);
+  FUN_0801f290(0x21,0x37,0x21f,0);
+  return;
+}
+

@@ -1,0 +1,10 @@
+// FUN_08014f6c @ 08014f6c
+
+void FUN_08014f6c(void)
+
+{
+  FUN_0801fb04(100,10,s_RIDE_TUNING_08014f9c,0xffff,0,DAT_08014f98);
+  FUN_0801f290(0x46,0x28,0x109,3);
+  return;
+}
+

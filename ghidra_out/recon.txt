@@ -1,0 +1,15 @@
+=== ascii_charset_font @ 0x8310d0 : 0 refs
+=== fmt_d_dot_d @ 0x8016b48 : 1 refs
+  from 08016ad2 in FUN_08016aa0
+=== fmt_zone @ 0x8017193 : 0 refs
+=== fmt_d_dot_d2 @ 0x8017250 : 1 refs
+  from 080171da in FUN_080171a8
+=== fmt_%02d_%02d @ 0x8017430 : 1 refs
+  from 08017384 in FUN_0801732c
+=== fmt_%03d_%02d @ 0x801743c : 1 refs
+  from 08017398 in FUN_0801732c
+=== fmt_hms @ 0x8017590 : 1 refs
+  from 08017516 in FUN_08017498
+=== APP_VERSION @ 0x801fe84 : 1 refs
+  from 0801fe24 in FUN_0801fdf8
+=== SWFM_fmt @ 0x8028a57 : 0 refs

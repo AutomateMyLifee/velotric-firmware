@@ -1,0 +1,56 @@
+openjdk version "21.0.13.1" 2026-11-17 LTS
+OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode)
+INFO  Using log config file: jar:file:/home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Framework/Generic/lib/Generic.jar!/generic.log4j.xml (LoggingInitialization)  
+INFO  Using log file: /home/hermes/.config/ghidra/ghidra_11.3.2_PUBLIC/application.log (LoggingInitialization)  
+INFO  Loading user preferences: /home/hermes/.config/ghidra/ghidra_11.3.2_PUBLIC/preferences (Preferences)  
+INFO  Searching for classes... (ClassSearcher)  
+INFO  Class search complete (1329 ms) (ClassSearcher)  
+INFO  Initializing SSL Context (SSLContextInitializer)  
+INFO  Initializing Random Number Generator... (SecureRandomFactory)  
+INFO  Random Number Generator initialization complete: NativePRNGNonBlocking (SecureRandomFactory)  
+INFO  Trust manager disabled, cacerts have not been set (ApplicationTrustManagerFactory)  
+INFO  Headless startup complete (2919 ms) (AnalyzeHeadless)  
+INFO  Class searcher loaded 57 extension points (18 false positives) (ClassSearcher)  
+INFO  HEADLESS Script Paths:
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/DecompilerDependent/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/PyGhidra/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/Decompiler/ghidra_scripts
+    /home/hermes/projects/velotric-firmware/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/Atmel/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/GnuDemangler/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/BytePatterns/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/Jython/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/WildcardAssembler/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/PIC/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/MicrosoftCodeAnalyzer/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/DATA/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Debug/Debugger/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/8051/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Debug/Debugger-rmi-trace/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/FunctionID/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/PDB/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/FileFormats/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Processors/JVM/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/Base/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/SystemEmulation/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/SwiftDemangler/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/BSim/ghidra_scripts
+    /home/hermes/tools/ghidra_11.3.2_PUBLIC/Ghidra/Features/VersionTracking/ghidra_scripts (HeadlessAnalyzer)  
+INFO  HEADLESS: execution starts (HeadlessAnalyzer)  
+INFO  Opening existing project: /home/hermes/projects/velotric-firmware/ghidra_proj2/velotric (HeadlessAnalyzer)  
+INFO  Opening project: /home/hermes/projects/velotric-firmware/ghidra_proj2/velotric (HeadlessProject)  
+INFO  REPORT: Processing project file: /SWDP-V040.elf (HeadlessAnalyzer)  
+INFO  SCRIPT: /home/hermes/projects/velotric-firmware/ghidra_scripts/liveness.py (HeadlessAnalyzer)  
+('LIVE (referenced):', 8)
+  08011654: 1 refs
+  08013a44: 4 refs
+  08015e0c: 2 refs
+  08017adc: 3 refs
+  08017b28: 1 refs
+  08019110: 1 refs
+  0801a89c: 3 refs
+  0801f604: 1 refs
+('DEAD (no refs):', 83)
+  080111ec 0801156c 080119d8 08011ac0 08011ed8 08012058 08012ab4 08012b60 08012b88 08012c30 08012fac 08013234 08013380 08013400 08013504 08013650 08013868 080138d0 08013c08 08013ddc 08013f7c 0801406a 080140c0 08014118 08014170 080141d0 0801463c 080146bc 08014944 08014f20 08014f6c 08014fa8 08014fd4 08015340 08015698 08015b90 08015c14 08015c78 08015cbe 08015d04 08015e58 08016004 080161f0 08016388 080163cc 080165b8 080166fc 08016720 08016864 08016aa0 08016b54 08016bd4 08016c74 08016d10 08016d24 08016dce 08016de0 08016ea8 080171a8 0801725c 08017270 08017474 08017486 080175b4 080175c8 08017860 080178b0 08017e28 08017eec 080180be 080180dc 08018110 0801813c 08018196 08018430 080184b4 080184ee 08018594 080185ba 0801999c 0801a358 0801c574 0801c660
+INFO  REPORT: Save succeeded for processed file: /SWDP-V040.elf (HeadlessAnalyzer)  
