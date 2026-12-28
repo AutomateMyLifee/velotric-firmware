@@ -211,3 +211,30 @@ images + SWT01-1-V* packages + VCU_FW_V053). **Do not flash these.**
 3. Real update to a newer stock version (V040 adds Apple Watch support).
 
 Each step gates the next; stop and investigate if the bike refuses (0x53/0x55).
+
+
+## First-flash runbook (laptop, BlueZ, bike ON, charger OFF, Android app closed)
+
+```bash
+cd velotric-firmware/scripts
+
+# 1) dry-run: prints target id / CRC8 / first+last frames, no BLE
+python3 velotric_fw_update.py --file ../bin/tempo_r01/SWDP-DT-R01-1-V037.bin --dry-run
+#    expect: target id 1 = DP, crc8 0x41, 1060 chunks
+
+# 2) live rehearsal — re-flash the exact image the display already runs.
+#    Script asks to retype the filename before writing anything.
+python3 velotric_fw_update.py --qr 'SERIAL##MAC##KEY' \
+    --file ../bin/tempo_r01/SWDP-DT-R01-1-V037.bin
+#    or --mac 4C:E1:75:82:D9:DC (auth is codebook-based, no key needed)
+
+# 3) after the bike reboots: verify versions read back V037
+#    (HA firmware sensors, or velotric_ble_test.py query_firmware)
+```
+
+Notes: chunk frames are 244 B — BlueZ negotiates MTU ≥ 247 by default; if the
+bike stalls on chunk 1, check `hciconfig` MTU before suspecting the protocol.
+Each chunk is acked (`0x55 00 00`) with 3 retries; a failed abort mid-transfer
+leaves the running image intact (the bike only swaps after the final CRC
+window — same behavior as the app's interrupted-update handling, and the
+`0x53` "update in progress" state exists for resume-style re-entry).
