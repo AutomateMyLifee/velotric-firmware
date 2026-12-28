@@ -201,3 +201,13 @@ V009–V013, SWBL BMS V006.
 `bin/t01_thunder1/` — 26 files (old generation: standalone SW*-T01-*
 images + SWT01-1-V* packages + VCU_FW_V053). **Do not flash these.**
 `bin/manifest.json` — per-file sha256 with model grouping.
+
+
+## Suggested order of experiments (agreed with the bike's owner)
+
+1. Re-flash the stock image of what is currently running (zero-delta rehearsal —
+   e.g. `bin/tempo_r01/SWDP-DT-R01-1-V037.bin`, the current display version).
+2. Patched image with one same-length UI string change.
+3. Real update to a newer stock version (V040 adds Apple Watch support).
+
+Each step gates the next; stop and investigate if the bike refuses (0x53/0x55).
