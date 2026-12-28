@@ -149,6 +149,13 @@ async def main() -> int:
         if not await ble.run_auth_sequence():
             raise SystemExit("auth failed")
 
+        print("\n=== 0x5C hardware versions ===")
+        rs = await ble.send_frame(frame(0x5C, b"\x00"), wait_for_response=5.0)
+        for r in rs:
+            if r.cmd == 0x5D:
+                print("  " + "".join(chr(c) if 32 <= c < 127 else " "
+                                     for c in r.payload))
+
         print("\n=== 0x52 start OTA ===")
         for attempt in range(MAX_RETRY):
             rs = await ble.send_frame(start, wait_for_response=START_TIMEOUT)
@@ -180,13 +187,36 @@ async def main() -> int:
                       f"({100 * sent // len(data)}%)")
 
         print("\n=== 0x56 finish ===")
-        rs = await ble.send_frame(frame(0x56, b""), wait_for_response=START_TIMEOUT)
-        print(f"responses: {[(hex(r.cmd), r.payload.hex()) for r in rs]}")
+        rs = await ble.send_frame(frame(0x56, b""), wait_for_response=20.0)
+        ack57 = wait_ack(rs, 0x57, (0x00,))
+        print(f"0x57 finish ack: {ack57.payload.hex() if ack57 else 'NOT RECEIVED'}"
+              f"  ({[(hex(r.cmd), r.payload.hex()) for r in rs]})")
+
+        # Bike acks with 0x57, then pushes 0x5A [target][percent] while it
+        # flashes itself (10..100% in the captured session).
+        print("=== 0x5A progress (bike writing flash) ===")
+        pct = -1
+        loop = asyncio.get_event_loop()
+        deadline = loop.time() + 300.0
+        while loop.time() < deadline:
+            try:
+                fr = await asyncio.wait_for(ble.notification_queue.get(), timeout=15.0)
+            except asyncio.TimeoutError:
+                print("  (no further progress frames)")
+                break
+            if fr.cmd == 0x5A and len(fr.payload) >= 2:
+                pct = fr.payload[1]
+                print(f"  {pct}%")
+                if pct >= 100:
+                    break
+
         print("=== 0x5b end ===")
-        rs = await ble.send_frame(frame(0x5B, b""), wait_for_response=CHUNK_TIMEOUT)
+        rs = await ble.send_frame(frame(0x5B, b""), wait_for_response=5.0)
         print(f"responses: {[(hex(r.cmd), r.payload.hex()) for r in rs]}")
-        print("\nDone — the bike should reboot. Reconnect and verify the version "
-              "with the firmware sensor / velotric_ble_test.py query_firmware().")
+        print("\nDone — the bike powers off after an update (normal behavior, "
+              "observed in the captured session). Switch it back on and verify "
+              "the version with the firmware sensor / "
+              "velotric_ble_test.py query_firmware().")
     finally:
         await ble.disconnect()
     return 0

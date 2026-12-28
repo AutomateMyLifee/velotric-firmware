@@ -259,3 +259,33 @@ V037 predates this; only V040+ displays will accept it.
 Watch required. Confirm payload layout from a live app capture before wiring
 it in (one byte? scaled?), and note the 0x76 riding stream also has an HR field
 that should reflect it.
+
+
+## Captured display OTA (V037 → V040) — FULL validation, 2026-12-28
+
+Capture: `captures/btsnoop_hci_update-display-v037-to-v040.log` (app-initiated).
+**Our flasher reproduces the entire session byte-identically**: 0x52 start
+(`[01][E4][00 03 D9 E4]`), 1070/1070 chunks, 0x56, 0x5b. Zero mismatches.
+
+Complete flow with directions (phone→bike | bike→phone):
+
+| Frame | Dir | Payload | Notes |
+|---|---|---|---|
+| `0x5C 00` ×4 | phone→bike | `[00]` | hardware-version query |
+| `0x5D` ×4 | bike→phone | `[id][HW…][id][HW…]` | **HW versions**, not update state: `[1]HWDP-DT-R01-1-V006 [2]HWMC-LC-R01-0-V001 [3]HWBL-FM-R01-0-V002 [6]HWBE-DT-C01-0-V001 [8]HWFM-LZ-XXX-0-V001` — ids match the target-id map; no id 4/5/7 |
+| `0x52` | phone | `[01][CRC8 0xE4][size BE32]` | display, target id 1 |
+| `0x53` | bike | `[01][00]` | OK |
+| `0x54`/`0x55` ×1070 | both | chunk/ack | 236 B + 2 B index |
+| `0x56` | phone | empty | finish |
+| **`0x57`** | bike | `[00]` | finish ACK (bike now writes its own flash) |
+| **`0x5A`** ×10 | bike→phone | `[01][10,20,…,100]` | self-flash progress pushes |
+| `0x5B` | phone | empty | end |
+| — | | | **bike powers off** (confirmed by owner) — power back on to verify |
+
+Post-update `0x51`: **SWDP V040** running (with SWMC V013, SWBL V006,
+SWBE V010, SWUI V011, SWFM V173 — the firmware-manager build counter bumped).
+The flasher now implements the full sequence incl. 0x5C info, 0x57 wait and
+live 0x5A progress, and prints the expected power-off.
+
+Implication for experiments: the bike is now on V040, so the zero-delta
+rehearsal and first patch test target **V040**.
