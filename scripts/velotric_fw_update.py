@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Velotric BLE firmware updater (D2 generation: Tempo/R01).
+
+Implements the OTA flow the Android app uses, reverse-engineered from the app
+disassembly and validated byte-for-byte against our own captured HCI session
+(controller V010 -> V013 push):
+
+  0x52 start   payload = [target_id][CRC8 poly 0x07 of file][file size u32-BE]
+               seq byte = payload length; bike acks 0x53 [target][status 00=OK]
+  0x54 chunk   payload = [chunk index u16-BE, 1-based][file bytes x236]
+               seq byte = payload length (0xEE); bike acks 0x55 00 00 per chunk
+  0x56 finish  empty payload; 0x5b empty payload; bike reboots.
+
+Frame: CA 85 <cmd> <seq=payload_len> <payload> <chk> 0C,
+chk = 0xB0 ^ cmd ^ seq ^ (all payload bytes)  -- verified on every captured frame.
+
+Target ids (app const Map<int,String>(8), blutter pp+0x18210):
+  1=DP(Display) 2=MC(Motor Controller) 3=BL(BMS) 4=PB 5=LK 6=BE(Bluetooth)
+  7=UI(UI Display) 8=FM(Firmware Manager)
+
+The target id is auto-derived from the file's embedded header name
+(e.g. "SWMC-..." -> MC -> 2). No signature verification exists anywhere in
+the app's update path; the bike checks the CRC8 we send plus per-chunk acks.
+
+Usage (BlueZ host next to the bike, bike ON, charger OFF, app closed):
+    ./velotric_fw_update.py --qr 'SERIAL##MAC##KEY' --file ../firmware/bin/SWMC-LC-R01-1-V013_20260730.bin
+    ./velotric_fw_update.py --mac 4C:E1:75:82:D9:DC --file <bin> [--target dp] [--dry-run]
+
+--dry-run builds and prints the first/last frames and exits (no BLE).
+"""
+import asyncio
+import sys
+from pathlib import Path
+
+# bleak import is deferred into main(): --dry-run must work without it
+VelotricBLE = find_device = None
+
+CHUNK_DATA = 236          # file bytes per 0x54 frame (app: chunked(236))
+START_TIMEOUT = 20.0      # 0x53 can take a while (bike prepares flash)
+CHUNK_TIMEOUT = 10.0
+MAX_RETRY = 3
+
+TARGET_BY_CODE = {"DP": 1, "MC": 2, "BL": 3, "PB": 4, "LK": 5, "BE": 6, "UI": 7, "FM": 8}
+NAME_BY_ID = {v: k for k, v in TARGET_BY_CODE.items()}
+
+
+def crc8(data: bytes) -> int:
+    """CRC-8, poly 0x07, init 0, no reflection (crclib Crc8). Verified 0x57
+    over the SWMC-LC-R01-1-V013 file == the byte in our captured 0x52 frame."""
+    crc = 0
+    for b in data:
+        crc ^= b
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x07) & 0xFF if crc & 0x80 else (crc << 1) & 0xFF
+    return crc
+
+
+def frame(cmd: int, payload: bytes) -> bytes:
+    seq = len(payload)
+    chk = 0xB0 ^ cmd ^ seq
+    for b in payload:
+        chk ^= b
+    return bytes([0xCA, 0x85, cmd, seq]) + payload + bytes([chk, 0x0C])
+
+
+def target_id_from_file(path: Path) -> int:
+    head = path.read_bytes()[:8].decode("latin1", errors="ignore")
+    code = head[2:4]
+    if code not in TARGET_BY_CODE:
+        raise SystemExit(f"cannot derive target id from header '{head}' — pass --target")
+    return TARGET_BY_CODE[code]
+
+
+def build_start(tid: int, data: bytes) -> bytes:
+    return frame(0x52, bytes([tid, crc8(data)]) + len(data).to_bytes(4, "big"))
+
+
+def build_chunk(idx1: int, blob: bytes) -> bytes:
+    return frame(0x54, idx1.to_bytes(2, "big") + blob)
+
+
+def wait_ack(responses, cmd: int, status_ok: tuple = ()):
+    for r in responses:
+        if r.cmd == cmd and (not status_ok or r.payload and r.payload[-1] in status_ok):
+            return r
+    return None
+
+
+async def main() -> int:
+    args = sys.argv[1:]
+    opt = {}
+    i = 0
+    while i < len(args):
+        if args[i] == "--dry-run":
+            opt["dry-run"] = "1"
+            i += 1
+        elif args[i].startswith("--") and i + 1 < len(args) and not args[i + 1].startswith("--"):
+            opt[args[i][2:]] = args[i + 1]
+            i += 2
+        else:
+            i += 1
+    if "file" not in opt:
+        print(__doc__)
+        return 1
+    path = Path(opt["file"])
+    if not path.exists():
+        raise SystemExit(f"file not found: {path}")
+    data = path.read_bytes()
+    tid = int(opt.get("target", 0)) or target_id_from_file(path)
+    name = NAME_BY_ID.get(tid, "?")
+    n_chunks = (len(data) + CHUNK_DATA - 1) // CHUNK_DATA
+
+    print(f"file     : {path.name}  ({len(data):,} bytes, {n_chunks} chunks)")
+    print(f"header   : {data[:40].decode('latin1', errors='ignore')}")
+    print(f"target   : id {tid} = {name}")
+    print(f"crc8(0x07): 0x{crc8(data):02X}")
+
+    start = build_start(tid, data)
+    print(f"start    : {start.hex()}")
+    if "dry-run" in opt:
+        print(f"chunk  1 : {build_chunk(1, data[:CHUNK_DATA]).hex()[:80]}…")
+        tail = data[(n_chunks - 1) * CHUNK_DATA:]
+        print(f"chunk {n_chunks:>3}: {build_chunk(n_chunks, tail).hex()[:80]}…")
+        print(f"finish   : {frame(0x56, b'').hex()}  end: {frame(0x5B, b'').hex()}")
+        return 0
+
+    global VelotricBLE, find_device
+    sys.path.insert(0, str(Path(__file__).resolve().parent))          # vendored copy
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))  # main repo
+    from velotric_ble_test import VelotricBLE as _B, find_device as _F
+    VelotricBLE, find_device = _B, _F
+
+    print("\n*** THIS FLASHES FIRMWARE OVER BLE. A FAILED UPDATE CAN BRICK THE ***")
+    print("*** TARGET COMPONENT. TYPE THE FILE NAME TO PROCEED:              ***")
+    if input("> ").strip() != path.name:
+        print("aborted")
+        return 1
+
+    mac = opt.get("mac") or (opt.get("qr", "").split("##")[1].upper() if "qr" in opt else None)
+    mac = mac or await find_device()
+    if not mac:
+        print("ERROR: no device found")
+        return 1
+
+    ble = VelotricBLE(mac)
+    if not await ble.connect():
+        return 1
+    try:
+        await ble.enable_notifications()
+        if not await ble.run_auth_sequence():
+            raise SystemExit("auth failed")
+
+        print("\n=== 0x52 start OTA ===")
+        for attempt in range(MAX_RETRY):
+            rs = await ble.send_frame(start, wait_for_response=START_TIMEOUT)
+            ack = wait_ack(rs, 0x53, (0x00,))
+            if ack:
+                print(f"0x53 ok: {ack.payload.hex()}  (status 0x00)")
+                break
+            print(f"start attempt {attempt + 1}: no 0x53 ok — got "
+                  f"{[(hex(r.cmd), r.payload.hex()) for r in rs]}")
+        else:
+            raise SystemExit("bike refused OTA start")
+
+        sent = 0
+        for idx in range(1, n_chunks + 1):
+            blob = data[(idx - 1) * CHUNK_DATA: idx * CHUNK_DATA]
+            ok = False
+            for attempt in range(MAX_RETRY):
+                rs = await ble.send_frame(build_chunk(idx, blob), wait_for_response=CHUNK_TIMEOUT)
+                if wait_ack(rs, 0x55, (0x00,)):
+                    ok = True
+                    break
+                print(f"  chunk {idx}: retry {attempt + 1} "
+                      f"({[(hex(r.cmd), r.payload.hex()) for r in rs]})")
+            if not ok:
+                raise SystemExit(f"chunk {idx} failed after {MAX_RETRY} attempts — ABORTED")
+            sent += len(blob)
+            if idx % 20 == 0 or idx == n_chunks:
+                print(f"  chunk {idx}/{n_chunks}  {sent:,}/{len(data):,} B "
+                      f"({100 * sent // len(data)}%)")
+
+        print("\n=== 0x56 finish ===")
+        rs = await ble.send_frame(frame(0x56, b""), wait_for_response=START_TIMEOUT)
+        print(f"responses: {[(hex(r.cmd), r.payload.hex()) for r in rs]}")
+        print("=== 0x5b end ===")
+        rs = await ble.send_frame(frame(0x5B, b""), wait_for_response=CHUNK_TIMEOUT)
+        print(f"responses: {[(hex(r.cmd), r.payload.hex()) for r in rs]}")
+        print("\nDone — the bike should reboot. Reconnect and verify the version "
+              "with the firmware sensor / velotric_ble_test.py query_firmware().")
+    finally:
+        await ble.disconnect()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(asyncio.run(main()))
