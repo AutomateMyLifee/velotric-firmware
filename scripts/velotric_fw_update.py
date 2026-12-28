@@ -30,6 +30,7 @@ Usage (BlueZ host next to the bike, bike ON, charger OFF, app closed):
 """
 import asyncio
 import sys
+import time
 from pathlib import Path
 
 # bleak import is deferred into main(): --dry-run must work without it
@@ -184,7 +185,7 @@ async def main() -> int:
                                   for c in r.payload)
                     print(f"      hw: {txt}")
 
-        print("\n=== 0x52 start OTA ===")
+        print("\n=== 0x52 start OTA (waiting for 0x53 ack, up to 20s) ===")
         for attempt in range(MAX_RETRY):
             rs = await ble.send_frame(start, wait_for_response=START_TIMEOUT)
             ack = wait_ack(rs, 0x53, (0x00,))
@@ -197,22 +198,50 @@ async def main() -> int:
             raise SystemExit("bike refused OTA start")
 
         sent = 0
+        t0 = time.monotonic()
+        tty = sys.stdout.isatty()
+        bike_pct = 0
         for idx in range(1, n_chunks + 1):
             blob = data[(idx - 1) * CHUNK_DATA: idx * CHUNK_DATA]
             ok = False
             for attempt in range(MAX_RETRY):
                 rs = await ble.send_frame(build_chunk(idx, blob), wait_for_response=CHUNK_TIMEOUT)
-                if wait_ack(rs, 0x55, (0x00,)):
+                # bike entered the "firmware file error" state mid-transfer
+                if any(r.cmd == 0x7C and r.payload and r.payload[-1] == 0x04
+                       for r in rs):
+                    raise SystemExit(
+                        f"bike entered error state 0x04 at chunk {idx} — it is "
+                        "NOT storing the image. Power-cycle the bike and retry. "
+                        "(Known cause: missing/failed prelude or stale failure "
+                        "state from a previous attempt.)")
+                # 0x55 ack = [status][progress%]; status 00 = storing, 01 = NOT
+                ack = next((r for r in rs if r.cmd == 0x55 and r.payload), None)
+                if ack and ack.payload[0] == 0x00:
                     ok = True
+                    if len(ack.payload) > 1:
+                        bike_pct = ack.payload[1]
                     break
-                print(f"  chunk {idx}: retry {attempt + 1} "
-                      f"({[(hex(r.cmd), r.payload.hex()) for r in rs]})")
+                hint = ("  <-- bike NOT storing (status 0x01); power-cycle "
+                         "the bike and retry" if ack else "")
+                print(f"\n  chunk {idx}: retry {attempt + 1} "
+                      f"({[(hex(r.cmd), r.payload.hex()) for r in rs]}){hint}")
             if not ok:
                 raise SystemExit(f"chunk {idx} failed after {MAX_RETRY} attempts — ABORTED")
             sent += len(blob)
-            if idx % 20 == 0 or idx == n_chunks:
+            elapsed = time.monotonic() - t0
+            speed = sent / max(elapsed, 1e-9)
+            eta = (len(data) - sent) / speed
+            if tty:
+                print(f"\r  {idx}/{n_chunks} chunks  {100 * idx // n_chunks}%  "
+                      f"{sent:,}/{len(data):,} B  {speed / 1024:.1f} kB/s  "
+                      f"ETA {int(eta):>3}s  bike {bike_pct:>3}%",
+                      end="", flush=True)
+            elif idx % 20 == 0 or idx == n_chunks:
                 print(f"  chunk {idx}/{n_chunks}  {sent:,}/{len(data):,} B "
-                      f"({100 * sent // len(data)}%)")
+                      f"({100 * sent // len(data)}%)  {speed / 1024:.1f} kB/s  "
+                      f"bike {bike_pct}%")
+        if tty:
+            print()
 
         print("\n=== 0x56 finish ===")
         rs = await ble.send_frame(frame(0x56, b""), wait_for_response=20.0)
@@ -222,7 +251,7 @@ async def main() -> int:
 
         # Bike acks with 0x57, then pushes 0x5A [target][percent] while it
         # flashes itself (10..100% in the captured session).
-        print("=== 0x5A progress (bike writing flash) ===")
+        print("=== 0x5A progress (bike writing its own flash) ===")
         pct = -1
         loop = asyncio.get_event_loop()
         deadline = loop.time() + 300.0
@@ -234,9 +263,14 @@ async def main() -> int:
                 break
             if fr.cmd == 0x5A and len(fr.payload) >= 2:
                 pct = fr.payload[1]
-                print(f"  {pct}%")
+                if tty:
+                    print(f"\r  installing on bike: {pct}%", end="", flush=True)
+                else:
+                    print(f"  installing on bike: {pct}%")
                 if pct >= 100:
                     break
+        if tty:
+            print()
 
         print("=== 0x5b end ===")
         rs = await ble.send_frame(frame(0x5B, b""), wait_for_response=5.0)
