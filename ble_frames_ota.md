@@ -430,3 +430,16 @@ payloads, and garbage-resync cases.
 NOTE: the HA integration's custom_components/velotric/ble_client.py has its
 own frame parser that may share this 0x0C-in-payload flaw — check before next
 HA release.
+
+
+## Attempt 4: SUCCESS — full validated transfer sequence (2026-12-28)
+
+`captures/update-attempt-log_4-success.log`: 1070/1070 chunks, bike progress
+0->100% in lockstep (0x55 [00][pct] every 10 chunks), 0x56 -> 0x57 [00] ack,
+ten 0x5A install frames (bike writing its own flash, 10->100%), 0x5b end,
+bike powered off and rebooted normally on V040 (zero-delta re-flash of the
+display module). The complete, working sequence: connect -> auth -> update-
+mode prelude (queries as the app sends them) -> 0x52 [04|00|03|crc|target]
+-> 0x53/0xA2 acks -> 0xA3 [00] handshake -> 0x54 chunks (Write Commands,
+244 B data, ack 0x55 [status][progress]) -> 0x56 -> 0x57 -> 0x5A burst ->
+0x5b -> power-off. All writes as ATT Write Commands (response=False).
