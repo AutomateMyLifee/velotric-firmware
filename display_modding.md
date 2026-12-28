@@ -73,11 +73,38 @@ first invalid byte (bug that invalidated early scans).
 5. Keep version header stock; recompute CRC8 (flasher does); test with
    --dry-run then zero-risk reflash of current image, then the mod.
 
+## Main screen layout (USER-CONFIRMED from manual photo, 2026-12-28)
+
+- Top bar L→R: battery icon, "100%" text, chain-link (connection) icon,
+  headlight icon, auto-brightness icon, cruise icon, USB-power icon,
+  clock "12:50" (H:MM, right end).
+- Center: big speed circle with huge digits.
+- Right column: CLASS2 / ECO (assist mode — NOT "ODO"/riding-data box;
+  corrected after misread) / CADENCE.
+- Bottom: page dot (center) only; error code bottom-right when active.
+  BOTTOM-LEFT CORNER IS EMPTY = the "*W" target spot (user request).
+
+Probe-A (built, not yet flashed) resolves orientation + W-strip + hook:
+scripts/make_probeA.py — hook BL@0x0801a9d6 (case-0x17 speed event,
+FUN_0801a89c dispatcher) -> cave overwriting FUN_080165b8 (0x80165b8,
+186/232 bytes, capstone-verified); draws 14 candidate icons at known fw
+coords, then calls original FUN_0801ee08. Flash with
+scripts/velotric_fw_update.py --file bin/tempo_r01/SWDP-DT-R01-1-V040-probeA.bin
+then photograph main screen with wheel spun (speed events fire the hook).
+
 ## Next steps
 
-1. RE the LZ decompressor (FUN_0802a9e0 + ctx fns) → offline SWUI icon
-   renderer → identify "W" glyph id among 0x64-0x7f (and unit icons).
-2. Solve the element dispatch mystery (runtime table build; check the
-   +0x7EE8 shifted region; scan for BX/BLX + table loads).
-3. Find the watts globals (follow BLE 0x73/01 response builder).
-4. Design + implement the patch; dry-run; flash; verify.
+1. Flash probe-A, map photo -> fw coords (orientation), identify W strip
+   + digit font ids.
+2. Probe-B: dump controller-shadow bytes (DAT_0801acd0+0xb80..0xbaa —
+   case handlers 0x14/0x17/0x19/0x1a/0x1b/0x1c/0x1e/0x1f copy these) as
+   decimal via icon digits; identify watts source (battery current ×
+   voltage, or direct power field) against live app values.
+3. Final mod: hook -> draw watts digits + W strip bottom-left,
+   leading zeros erased (op 3), stock version header kept.
+   DATA SOURCE MUST BE **BIKE POWER** (motor/battery output = battery
+   drain W) — NOT RIDER POWER (pedaling watts). User-confirmed 2026-12-28.
+   In probe-B, disambiguate the two candidate shadow fields by comparing
+   against the app's live Bike Power page while pedaling vs coasting.
+4. RE the LZ decompressor (FUN_0802a9e0) only if needed for offline
+   SWUI rendering; the empirical route likely avoids it entirely.
