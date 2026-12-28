@@ -1,28 +1,33 @@
 #!/usr/bin/env python3
 """Probe the bike's 0x52 OTA-start gate WITHOUT sending any chunks.
 
-Diagnoses the "update failed 0x04" (firmware file error) from the zero-delta
-rehearsal: the bike broadcast 0x7C [04] immediately after accepting 0x52 for
-the exact image it was already running, so we suspect it compares the
-announced file (CRC8/size) against the running image and refuses a same-image
-re-flash. The app never does that (it only pushes newer versions), so the
-capture can't show this gate.
+Background: re-flashing V040 onto a display already running V040 fails with
+bike error 0x04 ("firmware file error" per the app's error table), broadcast
+as 0x7C [01][04]; the display shows the update screen with the progress bar
+stuck at 0% before failing. Probe log 1 also showed the failure state
+PERSISTS across BLE disconnect, so every probe must start from a
+power-cycled bike.
 
-This script sends ONLY the 0x52 start frame for two candidate files, watches
-0x53 + the 0x7C status broadcasts for ~12 s, then disconnects. No 0x54 chunks,
-no 0x56/0x5b — nothing is written to flash; the bike cancels update mode on
-disconnect (same path as the app's "Update interrupted" handling). The display
-may show "update failed" until the next power cycle — expected, harmless.
+Two single-variable phases, each from a clean (power-cycled) state:
 
-Probes:
-  A: running image V040 CRC (0xE4)      -> expect 0x7C [04] (reproduces failure)
-  B: V037 file CRC/size (older version) -> does the gate open for a different file?
+  Phase 1: 0x52 with V037 params (different file), NO prelude
+           -> isolates the "different file" variable
+  Phase 2: 0x52 with V040 params (same image), WITH the app's full prelude
+           -> isolates the "prelude" variable
+           (prelude = exact phone->bike frames recorded before the app's
+            successful 0x52: 0x72 x4, 0x50, 0x70, 0x80, 0x5C, 0xA4/0xA7 x2,
+            0x7D — all checksum-verified against the capture)
+
+No 0x54 chunks, no 0x56/0x5b are ever sent — nothing is written to flash.
+The bike cancels update mode on disconnect (app "Update interrupted" path).
+Expect an "update failed" screen until the next power cycle — harmless.
 
 Usage (BlueZ laptop, bike ON, charger OFF, app closed):
     ./velotric_ota_probe.py --mac 4C:E1:75:82:D9:DC
 """
 import asyncio
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -30,16 +35,32 @@ from velotric_ble_test import VelotricBLE, find_device  # noqa: E402
 from velotric_fw_update import crc8, frame  # noqa: E402
 
 BIN_DIR = Path(__file__).resolve().parent.parent / "bin" / "tempo_r01"
-LISTEN_S = 12.0
-RECONNECT_S = 8.0
+LISTEN_S = 8.0
+
+# Exact phone->bike frames the app sent before its successful 0x52
+# (btsnoop records 4476-4510, checksums verified).
+APP_PRELUDE = [
+    ("0x72 batt sub1", "ca85720101c20c"),
+    ("0x72 batt sub2", "ca85720102c10c"),
+    ("0x72 batt sub3", "ca85720103c00c"),
+    ("0x72 batt sub4", "ca85720104c70c"),
+    ("0x50 fw query", "ca85500100e10c"),
+    ("0x70", "ca85700104c50c"),
+    ("0x80", "ca85800100310c"),
+    ("0x5C hw query", "ca855c0100ed0c"),
+    ("0xA4 sub 1d", "ca85a4031d00050f0c"),
+    ("0xA7 sub 1d", "ca85a7031d00050c0c"),
+    ("0xA4 sub 1e", "ca85a40b1e6174768789a0a2b0b2c1ad0c"),
+    ("0xA7 sub 1e", "ca85a70b1e6174768789a0a2b0b2c1ae0c"),
+    ("0x7D heartbeat", "ca857d00cd0c"),
+]
 
 
-async def collect_7c(ble, seconds):
-    """Drain notifications, print non-empty 0x7C (status broadcasts) + 0xA6."""
-    import time
+async def collect_status(ble, seconds):
+    """Print non-empty 0x7C status broadcasts + 0xA2/0xA6, return them."""
     seen = []
     deadline = time.monotonic() + seconds
-    while time.monotonic() < deadline:
+    while True:
         left = deadline - time.monotonic()
         if left <= 0:
             break
@@ -49,26 +70,52 @@ async def collect_7c(ble, seconds):
             break
         if fr.cmd == 0x7C and fr.payload:
             print(f"    <<< 0x7C status: {fr.payload.hex()}")
-            seen.append(fr.payload)
+            seen.append(fr.payload.hex())
         elif fr.cmd in (0xA2, 0xA6):
             print(f"    <<< 0x{fr.cmd:02X}: {fr.payload.hex()}")
-            seen.append(fr.payload)
+            seen.append(f"{fr.cmd:02x}:{fr.payload.hex()}")
     return seen
 
 
-async def probe(ble, label, tid, crc, size):
-    print(f"\n=== PROBE {label}: target={tid} crc=0x{crc:02X} size={size:,} ===")
-    start = frame(0x52, bytes([tid, crc]) + size.to_bytes(4, "big"))
-    print(f"  >>> {start.hex()}")
-    rs = await ble.send_frame(start, wait_for_response=4.0)
-    for r in rs:
-        if r.cmd == 0x53:
-            status = r.payload[-1] if r.payload else None
-            print(f"  0x53 ack: {r.payload.hex()}  (status 0x{status:02X})")
-    print("  listening for status broadcasts…")
-    seen = await collect_7c(ble, LISTEN_S)
-    if not seen:
-        print("    (no status broadcasts — gate looks OPEN)")
+async def run_phase(mac, label, tid, crc, size, prelude):
+    print(f"\n{'=' * 62}\nPHASE {label}: target={tid} crc=0x{crc:02X} "
+          f"size={size:,} prelude={'YES' if prelude else 'no'}")
+    ble = VelotricBLE(mac)
+    if not await ble.connect():
+        print("  connect failed")
+        return None
+    seen = []
+    try:
+        await ble.enable_notifications()
+        if not await ble.run_auth_sequence():
+            raise SystemExit("auth failed")
+
+        if prelude:
+            print("  --- app prelude ---")
+            for name, hexs in APP_PRELUDE:
+                await ble.send_frame(bytes.fromhex(hexs), wait_for_response=0.4)
+                print(f"  >>> {name}")
+
+        start = frame(0x52, bytes([tid, crc]) + size.to_bytes(4, "big"))
+        print(f"  >>> 0x52: {start.hex()}")
+        rs = await ble.send_frame(start, wait_for_response=4.0)
+        for r in rs:
+            if r.cmd == 0x53:
+                status = r.payload[-1] if r.payload else None
+                print(f"  0x53 ack: {r.payload.hex()}  (status 0x{status:02X})")
+        print("  listening for status broadcasts…")
+        seen = await collect_status(ble, LISTEN_S)
+        if not seen:
+            print("    (no status broadcasts — gate looks OPEN)")
+    except SystemExit:
+        raise
+    except Exception as e:  # noqa: BLE001 — report, keep phases independent
+        print(f"  phase error: {e!r}")
+    finally:
+        try:
+            await ble.disconnect()
+        except Exception:
+            pass
     return seen
 
 
@@ -89,33 +136,27 @@ async def main() -> int:
     v37 = (BIN_DIR / "SWDP-DT-R01-1-V037.bin").read_bytes()
 
     print("PROBE ONLY — no chunks are sent, nothing is flashed.")
-    ble = VelotricBLE(mac)
-    if not await ble.connect():
-        return 1
-    try:
-        await ble.enable_notifications()
-        if not await ble.run_auth_sequence():
-            raise SystemExit("auth failed")
-        await probe(ble, "A: same image as running (V040)", 1, crc8(v40), len(v40))
-    finally:
-        await ble.disconnect()
+    print("The bike must be POWER-CYCLED before each phase (failure state "
+          "persists across BLE disconnect).")
 
-    print(f"\n(disconnected; waiting {RECONNECT_S:.0f}s before probe B…)")
-    await asyncio.sleep(RECONNECT_S)
+    input("\nPhase 1 (V037, no prelude): power-cycle the bike, turn it ON, "
+          "press ENTER… ")
+    r1 = await run_phase(mac, "1: different file, no prelude",
+                         1, crc8(v37), len(v37), prelude=False)
+    print(f"\n  PHASE 1 RESULT: {'GATE OPEN' if r1 == [] else f'gate status: {r1}'}")
 
-    ble = VelotricBLE(mac)
-    if not await ble.connect():
-        return 1
-    try:
-        await ble.enable_notifications()
-        if not await ble.run_auth_sequence():
-            raise SystemExit("auth failed on second connection")
-        await probe(ble, "B: different file (V037)", 1, crc8(v37), len(v37))
-    finally:
-        await ble.disconnect()
+    input("\nPhase 2 (V040, app prelude): power-cycle the bike, turn it ON, "
+          "press ENTER… ")
+    r2 = await run_phase(mac, "2: same image, app prelude",
+                         1, crc8(v40), len(v40), prelude=True)
+    print(f"\n  PHASE 2 RESULT: {'GATE OPEN' if r2 == [] else f'gate status: {r2}'}")
 
-    print("\nDone. Power-cycle the bike to clear any 'update failed' screen. "
-          "Nothing was written to flash.")
+    print("\nReading:")
+    print("  P1 open + P2 closed  -> same-image gate; patched files will flash")
+    print("  P1 open + P2 open   -> prelude unlocks the update engine")
+    print("  P1 closed + P2 open -> prelude required (battery/version check?)")
+    print("  P1 closed + P2 closed -> something else; bring logs back")
+    print("\nPower-cycle the bike to clear any 'update failed' screen.")
     return 0
 
 
