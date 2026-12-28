@@ -443,3 +443,89 @@ mode prelude (queries as the app sends them) -> 0x52 [04|00|03|crc|target]
 -> 0x53/0xA2 acks -> 0xA3 [00] handshake -> 0x54 chunks (Write Commands,
 244 B data, ack 0x55 [status][progress]) -> 0x56 -> 0x57 -> 0x5A burst ->
 0x5b -> power-off. All writes as ATT Write Commands (response=False).
+
+
+---
+
+# FINAL PROTOCOL REFERENCE — validated end-to-end 2026-12-28 (attempt 4)
+
+Everything above is the discovery narrative; THIS section is the distilled
+spec. Source of truth: the app capture + our successful attempt-4 log.
+
+## Transport (ATT layer)
+
+- **ALL phone→bike writes are ATT Write Commands (bleak `response=False`)**
+  — the app never uses Write Requests, and the bike sends zero ATT
+  Write-Responses in any mode. It tolerates Write Requests in normal mode
+  but stops answering them once 0xA3 arms update mode → write blocks
+  forever. Always `response=False`.
+- Chunk frames are 244 B on air → requires MTU ≥ 247 (BlueZ negotiates by
+  default; ESPHome proxies handle it).
+- Notifications may contain multiple concatenated frames.
+
+## Frame format (CA85 protocol)
+
+- `CA 85 <cmd> <seq> <payload> <chk> 0C` where **seq IS the payload length**,
+  `chk = 0xB0 ^ cmd ^ seq ^ payload[0] ^ … ^ payload[n-1]`, frame spans
+  `seq+6` bytes.
+- **Parse by LENGTH, never by scanning for the 0x0C terminator** — 0x0C is a
+  legal payload byte (it killed attempt 3 when the chunk-ack progress hit
+  12% = 0x0C). Resync to the next `CA 85` on malformed data.
+
+## Complete validated OTA sequence
+
+```
+connect → subscribe notify (0x39F6)
+auth:      0x10 challenge → 0x11 ack (payload 00 = ok) → config frames
+prelude:   the app's query burst (velotric_fw_update.py::APP_PRELUDE,
+           13 frames: 0x72 x4 → 0x50 → 0x70 → 0x80 → 0x5C → 0xA4/0xA7 x2
+           → 0x7D) — arms the update engine; without it → 0x7C [04]
+0x52 start:  payload [target_id][CRC8 poly-0x07 of whole file][size BE32]
+0x53 ack:    [01][00] = OK; then bike sends 0xA2 [01][00][00] handshake offer
+0xA3 echo:   phone echoes the 0xA2 payload back   ← THE storage gate;
+             without it chunks ack [01][00] "not storing" and fail 0x04
+0x54 chunks: payload [index BE16][file bytes, 236 data], first chunk =
+             the file's ASCII header; ack 0x55 [status][progress%]
+             status 00 = stored (progress counts up in lockstep),
+             status 01 = not storing (handshake missing); duplicates are
+             idempotent (re-acked with the same progress)
+0x56 finish: bike acks 0x57 [status] (00 = ok), then bursts ten 0x5A
+             [01][10,20,…,100] install-progress frames (FM already wrote
+             the image during transfer; this is the completion report)
+0x5b end:    → bike POWERS OFF (normal). Power back on to verify via 0x51.
+```
+
+## Ack/status semantics
+
+| Frame | Meaning |
+|---|---|
+| `0x55 [00][pct]` | chunk stored, bike progress = pct% |
+| `0x55 [01][00]` | chunk NOT stored — 0xA3 handshake missing |
+| `0x53 [01][00]` | start accepted |
+| `0x7C [04]` | "firmware file error" — prelude missing (not a file/version gate; no same-image check exists) |
+| `0x7C [xx]` (non-empty) | bike heartbeat carries update status; EMPTY during a healthy OTA |
+| `0x57 [00]` | finish OK; bike writes its own flash |
+
+App error table: 4 = file error, 2 = retries exceeded, 6 = transmission
+failed, -2 = BLE disconnected.
+
+## Behavioral facts (learned the hard way)
+
+- The bike drops the link ~8–10 s after a 0x52 that receives no chunks.
+- The failed-update state PERSISTS across BLE disconnect — **power-cycle
+  the bike between attempts** or the next session inherits the error and
+  auth may fail (0x11 payload 01).
+- Update mode tolerates duplicate chunks; 3 retries per chunk is safe.
+- A mid-transfer abort leaves the running image intact (swap happens only
+  at the finish window).
+- 0x52 payload target ids: 1=DP 2=MC 3=BL 6=BE 7=UI 8=FM (never
+  cross-flash; 0x51 component names use the same map).
+- 0x90/0x91 = heart-rate push to display (V040+ Apple Watch feature) —
+  future HA opportunity.
+
+## Porting notes for other CA85 clients (e.g. the HA integration)
+
+1. Length-based frame parser (0x0C-in-payload hazard) — mandatory.
+2. `response=False` writes — matches the app; also removes per-write RTT.
+3. Handle auth 0x11 payload 01 as retry-after-power-cycle, not a hard fail.
+4. 0x5C/0x5D HW-version query exists if HW-revision sensors are wanted.
