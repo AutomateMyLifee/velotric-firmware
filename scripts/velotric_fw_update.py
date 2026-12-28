@@ -261,24 +261,33 @@ async def main() -> int:
         # flashes itself (10..100% in the captured session).
         print("=== 0x5A progress (bike writing its own flash) ===")
         pct = -1
-        loop = asyncio.get_event_loop()
-        deadline = loop.time() + 300.0
-        while loop.time() < deadline:
-            try:
-                fr = await asyncio.wait_for(ble.notification_queue.get(), timeout=15.0)
-            except asyncio.TimeoutError:
-                print("  (no further progress frames)")
-                break
-            if fr.cmd == 0x5A and len(fr.payload) >= 2:
-                pct = fr.payload[1]
-                if tty:
-                    print(f"\r  installing on bike: {pct}%", end="", flush=True)
-                else:
-                    print(f"  installing on bike: {pct}%")
-                if pct >= 100:
+        # Captured session: ALL ten 0x5A frames arrive in a burst right after
+        # the 0x57, i.e. INSIDE the 20s 0x56 response window — pull them from
+        # the collected responses first, top up from the queue only if 100%
+        # has not been seen yet.
+        for r in rs:
+            if r.cmd == 0x5A and len(r.payload) >= 2:
+                pct = r.payload[1]
+                print(f"  installing on bike: {pct}%")
+        if pct < 100:
+            loop = asyncio.get_event_loop()
+            deadline = loop.time() + 300.0
+            while loop.time() < deadline:
+                try:
+                    fr = await asyncio.wait_for(ble.notification_queue.get(), timeout=15.0)
+                except asyncio.TimeoutError:
+                    print("  (no further progress frames)")
                     break
-        if tty:
-            print()
+                if fr.cmd == 0x5A and len(fr.payload) >= 2:
+                    pct = fr.payload[1]
+                    if tty:
+                        print(f"\r  installing on bike: {pct}%", end="", flush=True)
+                    else:
+                        print(f"  installing on bike: {pct}%")
+                    if pct >= 100:
+                        break
+            if tty:
+                print()
 
         print("=== 0x5b end ===")
         rs = await ble.send_frame(frame(0x5B, b""), wait_for_response=5.0)
