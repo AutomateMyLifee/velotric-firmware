@@ -29,6 +29,11 @@ flash and how you ride afterwards.**
 Never cross-flash between components or models — `ble_frames_ota.md` has the
 target-id map and the do-not-cross-flash warnings.
 
+## Related
+
+- [ha-velotric](https://github.com/AutomateMyLifee/ha-velotric) — the Home
+  Assistant integration for the same bike
+
 ## License
 
 GPL-3.0.
