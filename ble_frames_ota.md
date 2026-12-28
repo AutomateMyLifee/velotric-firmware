@@ -86,7 +86,7 @@ Needs MTU ≥ 247. Risks: brick, app race (only one BLE connection), the bike
 must be idle ("please stop recording rides"). Recommended path: standalone
 laptop script (`bleak`, direct connection) first, integration service later.
 
-*Binaries + sha256 manifest: `firmware/bin/manifest.json`*
+*Binaries + sha256 manifest: `bin/manifest.json`*
 
 
 ---
@@ -165,13 +165,13 @@ format RE; editing text doesn't touch this file.
 Empirically confirmed: our captured 0x52 used id 2 = MC for the controller
 update. The 0x51 version-string parser uses the same map to name components.
 
-## Tools (gitignored `firmware/scripts/`)
+## Tools (`scripts/`, self-contained)
 
-- `firmware/scripts/velotric_fw_update.py` — full BLE OTA flasher: auth → `0x52 [id][CRC8][size BE32]`
+- `scripts/velotric_fw_update.py` — full BLE OTA flasher: auth → `0x52 [id][CRC8][size BE32]`
   → wait 0x53 → `0x54 [chunk# BE16][236 B]` × N (wait 0x55 per chunk, 3 retries)
   → `0x56` → `0x5b`. Auto-derives target id from the file's `SWxx` header.
   `--dry-run` prints frames without BLE.
-- `firmware/scripts/velotric_fw_patch.py` — same-length ASCII string patcher for the SWDP UI
+- `scripts/velotric_fw_patch.py` — same-length ASCII string patcher for the SWDP UI
   text (zero-pads shorter replacements, never touches the 60-byte image header),
   reports new CRC8.
 
@@ -195,9 +195,9 @@ Discover refs in bledata.proto) plus our own bike:
 | D02 | Discover 2 | likely (referenced in SWDP V040 strings + app connect guide) |
 | C01 | unknown D2-gen model | app bike-setting branches |
 
-`firmware/bin/tempo_r01/` — 9 files, **the only ones for our bike**:
+`bin/tempo_r01/` — 9 files, **the only ones for our bike**:
 SWDP display V027/V037/V040, SWUI resource pack V011, SWMC controller
 V009–V013, SWBL BMS V006.
-`firmware/bin/t01_thunder1/` — 26 files (old generation: standalone SW*-T01-*
+`bin/t01_thunder1/` — 26 files (old generation: standalone SW*-T01-*
 images + SWT01-1-V* packages + VCU_FW_V053). **Do not flash these.**
-`firmware/bin/manifest.json` — per-file sha256 with model grouping.
+`bin/manifest.json` — per-file sha256 with model grouping.

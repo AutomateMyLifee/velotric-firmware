@@ -7,7 +7,7 @@ safe. This tool patches every occurrence, prints the offsets, and reports the
 new whole-file CRC8 (0x07) that velotric_fw_update.py sends in the 0x52 frame.
 
 Example (harmless first test — renames a settings menu label):
-    ./velotric_fw_patch.py --file ../firmware/bin/SWDP-DT-R01-1-V040.bin \
+    ./velotric_fw_patch.py --file ../bin/SWDP-DT-R01-1-V040.bin \
         --find "ADVANCED SETTINGS" --replace "MY CUSTOM MENU" --out SWDP-patched.bin
 
 Guards: refuses longer replacements, refuses zero occurrences, never touches
@@ -60,7 +60,7 @@ def main() -> int:
     print(f"crc8     : 0x{crc8(data):02X} -> 0x{crc8(bytes(patched)):02X}")
     a.out.write_bytes(bytes(patched))
     print(f"written  : {a.out} ({len(patched):,} B)")
-    print("\nflash with: ../firmware/scripts/velotric_fw_update.py --file " + str(a.out))
+    print("\nflash with: ./velotric_fw_update.py --file " + str(a.out))
     return 0
 
 

@@ -23,7 +23,7 @@ The target id is auto-derived from the file's embedded header name
 the app's update path; the bike checks the CRC8 we send plus per-chunk acks.
 
 Usage (BlueZ host next to the bike, bike ON, charger OFF, app closed):
-    ./velotric_fw_update.py --qr 'SERIAL##MAC##KEY' --file ../firmware/bin/SWMC-LC-R01-1-V013_20260730.bin
+    ./velotric_fw_update.py --qr 'SERIAL##MAC##KEY' --file ../bin/SWMC-LC-R01-1-V013_20260730.bin
     ./velotric_fw_update.py --mac 4C:E1:75:82:D9:DC --file <bin> [--target dp] [--dry-run]
 
 --dry-run builds and prints the first/last frames and exits (no BLE).
@@ -125,8 +125,7 @@ async def main() -> int:
         return 0
 
     global VelotricBLE, find_device
-    sys.path.insert(0, str(Path(__file__).resolve().parent))          # vendored copy
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))  # main repo
+    sys.path.insert(0, str(Path(__file__).resolve().parent))  # vendored velotric_ble_test.py
     from velotric_ble_test import VelotricBLE as _B, find_device as _F
     VelotricBLE, find_device = _B, _F
 
