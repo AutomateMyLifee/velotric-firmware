@@ -79,12 +79,12 @@ native side — different mechanism, not BLE framing. Our Tempo uses the D2 path
 CRC fields (file CRC8 in the 0x52 request, any container-internal CRCs) are
 fixed up. Untested end-to-end; the bike is the final arbiter.
 
-**HA integration sending firmware:** mechanically possible — it's the same
-CA85 framing we already speak. Biggest package = 594 KB ≈ 2,517 chunks of
-236 B; with per-chunk acks over an ESPHome proxy expect several minutes.
-Needs MTU ≥ 247. Risks: brick, app race (only one BLE connection), the bike
-must be idle ("please stop recording rides"). Recommended path: standalone
-laptop script (`bleak`, direct connection) first, integration service later.
+**Sending firmware from other clients:** mechanically possible — it's the same
+CA85 framing. Biggest package = 594 KB ≈ 2,517 chunks of 236 B; with
+per-chunk acks over a BLE proxy expect several minutes. Needs MTU ≥ 247.
+Risks: brick, app race (only one BLE connection), the bike must be idle
+("please stop recording rides"). Recommended path: standalone laptop script
+(`bleak`, direct connection).
 
 *Binaries + sha256 manifest: `bin/manifest.json`*
 
@@ -255,11 +255,11 @@ native channel receives Apple Watch HR → `D2BleController.syncHeartRateToVehic
 HR to the display as a regular CA85 frame, cmd **0x90** (expect reply 0x91).
 V037 predates this; only V040+ displays will accept it.
 
-**HA integration opportunity:** cmd 0x90 means any HR source HA knows about
-(BLE strap, watch proxy, etc.) can be pushed to the bike display — no Apple
-Watch required. Confirm payload layout from a live app capture before wiring
-it in (one byte? scaled?), and note the 0x76 riding stream also has an HR field
-that should reflect it.
+**Push opportunity:** cmd 0x90 means any HR source (BLE strap, watch proxy,
+etc.) can be pushed to the bike display — no Apple Watch required. Confirm
+payload layout from a live app capture before wiring it in (one byte?
+scaled?), and note the 0x76 riding stream also has an HR field that should
+reflect it.
 
 
 ## Captured display OTA (V037 → V040) — FULL validation, 2026-12-28
@@ -427,9 +427,8 @@ seq+6 bytes; resync to next CA85 on malformed data). Unit-tested against the
 exact failing ack, concatenated frames, 0x5A install progress, battery
 payloads, and garbage-resync cases.
 
-NOTE: the HA integration's custom_components/velotric/ble_client.py has its
-own frame parser that may share this 0x0C-in-payload flaw — check before next
-HA release.
+NOTE: any other CA85 client's frame parser may share this 0x0C-in-payload
+flaw — check before relying on it.
 
 
 ## Attempt 4: SUCCESS — full validated transfer sequence (2026-12-28)
@@ -520,10 +519,9 @@ failed, -2 = BLE disconnected.
   at the finish window).
 - 0x52 payload target ids: 1=DP 2=MC 3=BL 6=BE 7=UI 8=FM (never
   cross-flash; 0x51 component names use the same map).
-- 0x90/0x91 = heart-rate push to display (V040+ Apple Watch feature) —
-  future HA opportunity.
+- 0x90/0x91 = heart-rate push to display (V040+ Apple Watch feature).
 
-## Porting notes for other CA85 clients (e.g. the HA integration)
+## Porting notes for other CA85 clients
 
 1. Length-based frame parser (0x0C-in-payload hazard) — mandatory.
 2. `response=False` writes — matches the app; also removes per-write RTT.
