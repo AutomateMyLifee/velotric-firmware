@@ -238,3 +238,24 @@ Each chunk is acked (`0x55 00 00`) with 3 retries; a failed abort mid-transfer
 leaves the running image intact (the bike only swaps after the final CRC
 window — same behavior as the app's interrupted-update handling, and the
 `0x53` "update in progress" state exists for resume-style re-entry).
+
+
+## V037 → V040 display diff (Apple Watch heart rate feature)
+
+V040 is a full rebuild (only ~32% of 16-byte blocks identical; code reordered),
+plus two new blobs: ~2 KB at 0x2F020–0x2F830 and ~1.3 KB at 0x3D350–0x3D9F0
+(the latter adjacent to the BLE-module command strings). New strings:
+`Applewatch`, `TTM:PID-`; removed: `TTM:CONNECT_UUID=<mac literal>`,
+`TTM:PID-9` (the TTM AT-command set changed with the feature).
+
+**How the feature works (app disassembly):** iOS `heart_rate_broadcaster.dart`
+native channel receives Apple Watch HR → `D2BleController.syncHeartRateToVehicle()`
+→ `D2Ble.sendCommandWord(cmd=0x90, <heart rate bytes>)` — i.e. the phone pushes
+HR to the display as a regular CA85 frame, cmd **0x90** (expect reply 0x91).
+V037 predates this; only V040+ displays will accept it.
+
+**HA integration opportunity:** cmd 0x90 means any HR source HA knows about
+(BLE strap, watch proxy, etc.) can be pushed to the bike display — no Apple
+Watch required. Confirm payload layout from a live app capture before wiring
+it in (one byte? scaled?), and note the 0x76 riding stream also has an HR field
+that should reflect it.
