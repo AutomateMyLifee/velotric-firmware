@@ -125,6 +125,25 @@ was -> FUN_0801ee08 widget reset) now -> UNMODIFIED FUN_080165b8.
   update file is a COMPOSITE. The display flash +0x7EE8 shift = an extra
   region the FM materializes (likely the DTDP sub-image, 0x7EE8 bytes).
 
+## PROGRESS LOG
+
+- 2026-12-28: probe-A flashed -> power page mangled (080165b8 IS live =
+  power page renderer); user reflashed stock, all normal. Details above.
+- 2026-12-28: probe-B (pure BL redirect, no overwrite) flashed -> NO
+  visible change: marks draw mid-screen where the main page repaints
+  buries them, and only fire on speed-change events (user likely checked
+  stationary). No harm done.
+- 2026-12-28: probe-C built (NOT yet flashed): cave found + verified —
+  file 0x2E80A-0x2E84A, flash 0x080366F2, 65B alignment gap between the
+  calendar tables (0x8036570, fixed 0x60-byte stack copy, bounded) and
+  the u16 struct tables; zero references from all 1891 pool slots.
+  Corner marks '3' at fw (8,4)(8,150)(250,4)(250,150) on speed events.
+  NEXT: user flashes probe-C, rides/spins wheel, photographs main page
+  -> orientation + hook validation. Also wants stock power-page photo
+  (unit labels 0x63/0x6e + zero-state look).
+- 2026-12-28: SIDE QUEST (user): HA button entity to power off the bike
+  via BLE. Parked the watts mod here; resumed after side quest.
+
 ## Next steps
 
 1. Flash probe-A, map photo -> fw coords (orientation), identify W strip
