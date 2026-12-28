@@ -84,13 +84,46 @@ first invalid byte (bug that invalidated early scans).
 - Bottom: page dot (center) only; error code bottom-right when active.
   BOTTOM-LEFT CORNER IS EMPTY = the "*W" target spot (user request).
 
-Probe-A (built, not yet flashed) resolves orientation + W-strip + hook:
-scripts/make_probeA.py — hook BL@0x0801a9d6 (case-0x17 speed event,
-FUN_0801a89c dispatcher) -> cave overwriting FUN_080165b8 (0x80165b8,
-186/232 bytes, capstone-verified); draws 14 candidate icons at known fw
-coords, then calls original FUN_0801ee08. Flash with
-scripts/velotric_fw_update.py --file bin/tempo_r01/SWDP-DT-R01-1-V040-probeA.bin
-then photograph main screen with wheel spun (speed events fire the hook).
+### PROBE-A RESULTS (flashed, reverted to stock — 2026-12-28)
+
+- Upload + flash + boot worked; bike recovered fine on stock reflash.
+- The POWER PAGE (rider/bike power combined) rendered mangled + navigation
+  froze there; main + other pages stock. Cause: FUN_080165b8 IS the power
+  page's right-side (bike power) 4-digit renderer — the "dead" function I
+  used as the cave is LIVE, called by the runtime page dispatch (which is
+  why no static callers exist).
+- FUN_08016720 = mirror twin (digits x=21..75, left side = rider power).
+  Both on ONE page, same y=0x61 (97). DO NOT sacrifice either for a cave.
+- Probe draws on main page were invisible (main screen repaints bury
+  static draws); the power page (static) kept them -> "mangled".
+- Navigation freeze = likely event-loop starvation (14 icon blits per
+  redraw, each an LZ decompress + DMA).
+
+### PROBE-B (current, zero-overwrite)
+
+scripts/make_probeB.py: ONLY change = BL@0x0801a9d6 (case-0x17 body,
+was -> FUN_0801ee08 widget reset) now -> UNMODIFIED FUN_080165b8.
+- r0 at that site = event code 0x17 -> draws "23"-ish (leading-zero erase)
+  + indicator icon 0x63 at fw x=190..251, y=63..110 on the CURRENT screen.
+- Expected effects: marks appear while riding (speed events); power page
+  right-side digits flicker between real watts and the probe number
+  (harmless); case-0x17 loses its widget-table reset (other events reset).
+- Read from result: physical position -> orientation; the indicator icon
+  drawn above-right of digits (candidate "W"); digit font look; hook safe.
+
+### Post-probe-B plan
+
+- Cave for final mod: find a clobberable 4-byte literal-pool slot near the
+  dispatcher (unreferenced pool padding) for a shadow-pointer literal; then
+  repurpose the 12 bytes at 0x801a9d6 (BL ee08 + movs + ldr + strb.w) as
+  [ldr r0,[pool]; ldrh/loads; bl 080165b8] to draw LIVE shadow values on
+  the main screen (probe-C iterates candidate offsets 0xb80..0xbaa to find
+  bike power; verify against app's live Bike Power page, coasting test
+  separates bike vs rider power).
+- File layout insight: file 0x222F5+ contains sub-image headers "DTDP",
+  "HWBE-DT-C01" (BLE), "HWFM-LZ" (FM), "BTLZFM" (bootloader) — the SWDP
+  update file is a COMPOSITE. The display flash +0x7EE8 shift = an extra
+  region the FM materializes (likely the DTDP sub-image, 0x7EE8 bytes).
 
 ## Next steps
 
@@ -100,10 +133,19 @@ then photograph main screen with wheel spun (speed events fire the hook).
    case handlers 0x14/0x17/0x19/0x1a/0x1b/0x1c/0x1e/0x1f copy these) as
    decimal via icon digits; identify watts source (battery current ×
    voltage, or direct power field) against live app values.
-3. Final mod: hook -> draw watts digits + W strip bottom-left,
+3. Final mod: hook -> draw watts digits + W icon bottom-left,
    leading zeros erased (op 3), stock version header kept.
    DATA SOURCE MUST BE **BIKE POWER** (motor/battery output = battery
    drain W) — NOT RIDER POWER (pedaling watts). User-confirmed 2026-12-28.
+   USER DESIGN DECISIONS (2026-12-28):
+   - At zero watts show a literal "0W" (force normal digit path; do NOT
+     use the stock zero-state: 0x8e 160x52 placeholder + 0x6e indicator).
+   - Font must be SMALLER than the power page's digits — target the
+     clock-like look. Main-page clock glyphs measure ~13-17px tall =>
+     the 13x16 digit icon sets (0x1e6-0x1ef / 0x1f1-0x1fa) are the
+     candidates; confirm set + digit order from probe-B photo.
+   - No regen braking on this bike (user-verified) => treat shadow value
+     as unsigned; no negative handling.
    In probe-B, disambiguate the two candidate shadow fields by comparing
    against the app's live Bike Power page while pedaling vs coasting.
 4. RE the LZ decompressor (FUN_0802a9e0) only if needed for offline
