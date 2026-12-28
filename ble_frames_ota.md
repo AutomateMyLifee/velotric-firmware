@@ -391,3 +391,19 @@ its 0x56) — i.e. inside the 0x56 response window, so the flasher now reads
 them from the collected responses instead of waiting on the notification
 queue. The 0x5A "progress" burst is a completion report, not a live install
 bar (the FM writes the image during chunk transfer).
+
+
+## Attempt 3 hang: write-with-response (2026-12-28)
+
+After the 0xA3 handshake the script hung at the chunk writes: the bike showed
+"updating", script idle. Capture analysis of the ATT layer: EVERY phone write
+in the app session — auth, prelude, 0x52, 0xA3, chunks, 0x56, 0x5b — is an
+ATT **Write Command (opcode 0x52, no response)**; the bike sends zero ATT
+Write-Responses anywhere in the session. Our lib used bleak
+`write_gatt_char(..., response=True)` (Write Request). The bike answers those
+in normal/pre-update mode, but once 0xA3 arms update mode it stops answering
+ATT Write Requests and the write blocks forever. Fixed: `response=False`
+everywhere (matches the app), plus `stop_cmds` early-exit in send_frame so
+each frame returns as soon as its expected reply lands (0xA2 for the 0x52,
+0x55 per chunk, 0x57 for the 0x56) instead of always burning the full wait
+window.

@@ -518,10 +518,22 @@ class VelotricBLE:
         await asyncio.sleep(NOTIFY_TIMEOUT)
         self.standard_battery_soc = None
 
-    async def send_frame(self, frame_bytes: bytes, wait_for_response: float = NOTIFY_TIMEOUT) -> list[VelotricFrame]:
-        """Send a frame and collect responses"""
+    async def send_frame(self, frame_bytes: bytes, wait_for_response: float = NOTIFY_TIMEOUT, stop_cmds: tuple = ()) -> list[VelotricFrame]:
+        """Send a frame and collect responses.
+
+        Writes use ATT Write Command (response=False), matching the app
+        exactly: in the captured OTA session EVERY phone write is ATT opcode
+        0x52 (Write Command) and the bike sends zero ATT Write-Responses.
+        Using write-with-response hangs once the 0xA3 handshake has armed
+        update mode (live-tested 2026-12-28: the bike never answers the
+        Write Request and bleak blocks forever).
+
+        stop_cmds: stop collecting as soon as a frame with one of these
+        cmds arrives (e.g. (0x55,) for per-chunk acks) instead of waiting
+        out the full window.
+        """
         print(f"  >>> WRITE: {frame_bytes.hex()}")
-        await self.client.write_gatt_char(self.write_char, frame_bytes, response=True)
+        await self.client.write_gatt_char(self.write_char, frame_bytes, response=False)
 
         responses = []
         deadline = asyncio.get_event_loop().time() + wait_for_response
@@ -530,6 +542,8 @@ class VelotricBLE:
                 timeout = deadline - asyncio.get_event_loop().time()
                 frame = await asyncio.wait_for(self.notification_queue.get(), timeout=timeout)
                 responses.append(frame)
+                if frame.cmd in stop_cmds:
+                    break
             except asyncio.TimeoutError:
                 break
         return responses

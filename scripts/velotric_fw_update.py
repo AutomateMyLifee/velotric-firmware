@@ -184,7 +184,9 @@ async def main() -> int:
 
         print("\n=== 0x52 start OTA (waiting for 0x53 ack, up to 20s) ===")
         for attempt in range(MAX_RETRY):
-            rs = await ble.send_frame(start, wait_for_response=START_TIMEOUT)
+            # collect 0x53 then 0xA2 (both arrive in one notification), then stop
+            rs = await ble.send_frame(start, wait_for_response=START_TIMEOUT,
+                                      stop_cmds=(0xA2,))
             ack = wait_ack(rs, 0x53, (0x00,))
             if ack:
                 print(f"0x53 ok: {ack.payload.hex()}  (status 0x00)")
@@ -213,7 +215,10 @@ async def main() -> int:
             blob = data[(idx - 1) * CHUNK_DATA: idx * CHUNK_DATA]
             ok = False
             for attempt in range(MAX_RETRY):
-                rs = await ble.send_frame(build_chunk(idx, blob), wait_for_response=CHUNK_TIMEOUT)
+                # ack arrives immediately; stop as soon as it lands
+                rs = await ble.send_frame(build_chunk(idx, blob),
+                                          wait_for_response=CHUNK_TIMEOUT,
+                                          stop_cmds=(0x55,))
                 # bike entered the "firmware file error" state mid-transfer
                 if any(r.cmd == 0x7C and r.payload and r.payload[-1] == 0x04
                        for r in rs):
@@ -252,7 +257,8 @@ async def main() -> int:
             print()
 
         print("\n=== 0x56 finish ===")
-        rs = await ble.send_frame(frame(0x56, b""), wait_for_response=20.0)
+        rs = await ble.send_frame(frame(0x56, b""), wait_for_response=20.0,
+                                  stop_cmds=(0x57,))
         ack57 = wait_ack(rs, 0x57, (0x00,))
         print(f"0x57 finish ack: {ack57.payload.hex() if ack57 else 'NOT RECEIVED'}"
               f"  ({[(hex(r.cmd), r.payload.hex()) for r in rs]})")
