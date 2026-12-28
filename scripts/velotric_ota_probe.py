@@ -139,14 +139,14 @@ async def main() -> int:
     print("The bike must be POWER-CYCLED before each phase (failure state "
           "persists across BLE disconnect).")
 
-    input("\nPhase 1 (V037, no prelude): power-cycle the bike, turn it ON, "
-          "press ENTER… ")
+    input("\nPhase 1 (V037, no prelude): clear the error on the bike "
+          "(power-cycle), turn it ON, then press ENTER… ")
     r1 = await run_phase(mac, "1: different file, no prelude",
                          1, crc8(v37), len(v37), prelude=False)
     print(f"\n  PHASE 1 RESULT: {'GATE OPEN' if r1 == [] else f'gate status: {r1}'}")
 
-    input("\nPhase 2 (V040, app prelude): power-cycle the bike, turn it ON, "
-          "press ENTER… ")
+    input("\nPhase 2 (V040, app prelude): clear the error on the bike "
+          "(power-cycle), turn it ON, then press ENTER… ")
     r2 = await run_phase(mac, "2: same image, app prelude",
                          1, crc8(v40), len(v40), prelude=True)
     print(f"\n  PHASE 2 RESULT: {'GATE OPEN' if r2 == [] else f'gate status: {r2}'}")
