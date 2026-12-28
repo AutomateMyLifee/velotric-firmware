@@ -1,0 +1,195 @@
+{
+ "model_codes": {
+  "R01": "Tempo (confirmed \u2014 our bike: advertises \"Vel R01\", display SWDP-DT-R01-1-V037)",
+  "T01": "Thunder 1 (very likely \u2014 app: ThunderOneBle/isThunderOne/onTapThunder1; 2023 file era)",
+  "D02": "Discover 2 (likely \u2014 no standalone files, referenced inside SWDP V040 strings)",
+  "C01": "unknown D2-generation model (appears in app bike-setting branches)"
+ },
+ "note": "file header format: SW<component>-<vendor>-<MODEL>-<ver>",
+ "files": {
+  "tempo_r01/SWBL-FM-R01-0-V006-UP.bin": {
+   "size": 120640,
+   "sha256": "78dd81b8a9da34a2b0ddcf6bc6b2799c65e88fcba5425abeb7eef9c031619c22",
+   "key": "prod/firmware/2026020514/SWBL-FM-R01-0-V006-UP.bin",
+   "model": "tempo_r01"
+  },
+  "t01_thunder1/SWBL-FM-T01-0-V020-UP.bin": {
+   "size": 96320,
+   "sha256": "8e2d49d1efb05c9075a2240ed87cc5551809b8d129b913192cfec8bf0a3ef33d",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWBL-FM-T01-0-V043-UP.bin": {
+   "size": 96768,
+   "sha256": "0e594b67aac7f3f212d3a695a48b89661e85be76fee5fc5b68d17a5bdfee8621",
+   "model": "t01_thunder1"
+  },
+  "tempo_r01/SWDP-DT-R01-1-V027.bin": {
+   "size": 240976,
+   "sha256": "e152fba37ff81731a57df43874218897a77f92cefaaa068ab28a25697da882d9",
+   "key": "prod/firmware/2026020514/SWDP-DT-R01-1-V027.bin",
+   "model": "tempo_r01"
+  },
+  "tempo_r01/SWDP-DT-R01-1-V037.bin": {
+   "size": 250088,
+   "sha256": "18166e2acc61c0c6960ce729bbcd3023f0e54ba217e11dbb1dc24b1843a0ef1c",
+   "key": "prod/firmware/20260507094106765/SWDP-DT-R01-1-V037.bin",
+   "model": "tempo_r01"
+  },
+  "tempo_r01/SWDP-DT-R01-1-V040.bin": {
+   "size": 252388,
+   "sha256": "44de1877681727b7a418d8ce5ae4c864ea66432faa92ae8df2d8e6226bb73780",
+   "key": "prod/firmware/20261127141652733/SWDP-DT-R01-1-V040.bin",
+   "model": "tempo_r01"
+  },
+  "t01_thunder1/SWFG-WK-T01-0-V043-BOOT-V030-20230530.bin": {
+   "size": 57172,
+   "sha256": "6870dfa6a19b1a358169c9b7d7c8de2c9a3d237215d22b44d08e9a3c9fe894b0",
+   "model": "t01_thunder1"
+  },
+  "tempo_r01/SWMC-LC-R01-1-V009_20251223.bin": {
+   "size": 102460,
+   "sha256": "a8d223df5fbaca4d0daddf6c2afb8cfe1e2e91ce3f7a7d85b29d5635db1e319d",
+   "key": "prod/firmware/2026020514/SWMC-LC-R01-1-V009_20251223.bin",
+   "model": "tempo_r01"
+  },
+  "tempo_r01/SWMC-LC-R01-1-V011_20260511.bin": {
+   "size": 102460,
+   "sha256": "1721941729f3310e34e2cc7c463a55b830be373f3edd877b521d0a9e49572e83",
+   "key": "prod/firmware/20260512150700649/SWMC-LC-R01-1-V011_20260511.bin",
+   "model": "tempo_r01"
+  },
+  "tempo_r01/SWMC-LC-R01-1-V012_20260625.bin": {
+   "size": 102460,
+   "sha256": "1ad36035b38c450940145ba5eab07b0454410398b0391b312da7a4fb9e64763d",
+   "key": "prod/firmware/20260702175739644/SWMC-LC-R01-1-V012_20260625.bin",
+   "model": "tempo_r01"
+  },
+  "tempo_r01/SWMC-LC-R01-1-V013_20260730.bin": {
+   "size": 102460,
+   "sha256": "f70e81062f827d69d1e9cc4a280104bf0ada1e91d6fd2a4e3ba44ab5ef2e96a1",
+   "key": "prod/firmware/20260810122250866/SWMC-LC-R01-1-V013_20260730.bin",
+   "model": "tempo_r01"
+  },
+  "t01_thunder1/SWMC-SZ-T01-1-V048-20230301.bin": {
+   "size": 86100,
+   "sha256": "ccde8d1f1aa74affd2e18a2b774edf9c6dda7a0077bdebb4af45cbe0d159a237",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWMC-SZ-T01-1-V051-20230508 (1).bin": {
+   "size": 86100,
+   "sha256": "02bf2635e0449a0f7f0c9ecf2e679685280845f7bd4296dc2119f2ed87960f34",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWMC-SZ-T01-1-V051-20230508.bin": {
+   "size": 86100,
+   "sha256": "02bf2635e0449a0f7f0c9ecf2e679685280845f7bd4296dc2119f2ed87960f34",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWMC-SZ-T01-1-V052-20230516.bin": {
+   "size": 86100,
+   "sha256": "824d31080a48738ede8798057146d411559eecca73f3bbbecd8038821d8ab4b1",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWMC-SZ-T01-1-V052-20230517.bin": {
+   "size": 86100,
+   "sha256": "4d3f21c2c713037f17db038fb0784555ededdba502791b884565d1462d13e6da",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWMC-SZ-T01-1-V053-20230530.bin": {
+   "size": 86100,
+   "sha256": "54e6fa98e09c04a9cb8282068c58aa40f4b370b54200918beb0c456f004e2f59",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00001.bin": {
+   "size": 267559,
+   "sha256": "8663d143fae8250b1bb792c91c5cf9f615eb8be3a877defbb0b037c713f05e52",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00043.bin": {
+   "size": 96807,
+   "sha256": "7c75f1c5899807c9be79b0acecc06b0c27ec694a10dc9863377ca538c03dcb58",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00055.bin": {
+   "size": 241427,
+   "sha256": "d7290d92d09ce0c543e993b5ed41a71aa21ca7f367e10ea21e2e07de95fc0e03",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00068.bin": {
+   "size": 267559,
+   "sha256": "ed38ae1c14528d73d293e44d96b2cfc2836af057dd170950fecc7a4e955b0f7e",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00069.bin": {
+   "size": 267559,
+   "sha256": "7b5e4f5eed2c2debb61be0ad3c65a03f2473e2d49268e45d82ef35d75483fce1",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00070.bin": {
+   "size": 267559,
+   "sha256": "6b1669ed0f62adf71591093cb31e66dd019062fdf456b1445e7d0925ea954408",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00200.bin": {
+   "size": 544639,
+   "sha256": "ace80c75783ecd4fe667435f9c9f52af044ea9efd4e402620636581975dd388c",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00501.bin": {
+   "size": 350525,
+   "sha256": "856ba75bdaa03f1f2ad9c8842514bf7a410cb62ba9e744dadf690b3862a849ab",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00502.bin": {
+   "size": 145117,
+   "sha256": "4c03f4e454aa772b28f1d6489c0fa05f028f87e7c5b0406660903ae506a88c3c",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V00503.bin": {
+   "size": 98087,
+   "sha256": "3f2c708b9984eeb0f3e783a3de993b8c61dc35f4e3b6ae47e3feaca03bf5d598",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V05100.bin": {
+   "size": 350525,
+   "sha256": "d7cebee698792995a26ac220bb30e197d994898e1ce3c55925f45f21d9e033cf",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V05600.bin": {
+   "size": 353597,
+   "sha256": "d916088c8751df75a760dc81ed10ee9719617ff953ed271c8a9d5229ee9664c9",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V30051.bin": {
+   "size": 507633,
+   "sha256": "1597cfa004a5b620f1ac757ee02dea11111034fb7944519fac01572be65361ca",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V50000.bin": {
+   "size": 593671,
+   "sha256": "a5780e12ffcb6515142c342a928e235ab2d115676137bae9335067d29dfa560d",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/SWT01-1-V80000.bin": {
+   "size": 267559,
+   "sha256": "50c7c6354300e20286c189d3a38fa6ae7c3790122580ad16af8c450a51d5ece4",
+   "model": "t01_thunder1"
+  },
+  "tempo_r01/SWUI-DT-R01-1-V011.bin": {
+   "size": 3441212,
+   "sha256": "9fa824c8d60f21114fcd0e7dff8c130e8c11c0cc408d22a02d88cc04321f1ff2",
+   "key": "prod/firmware/20260507094203485/SWUI-DT-R01-1-V011.bin",
+   "model": "tempo_r01"
+  },
+  "t01_thunder1/SWVC-BJ-T01-0-V056.bin": {
+   "size": 267520,
+   "sha256": "1ed3f274e39ebde2fe6fef3fc13d8d00b545664596b3d435a126908cdd8aa024",
+   "model": "t01_thunder1"
+  },
+  "t01_thunder1/VCU_FW_V053.bin": {
+   "size": 267520,
+   "sha256": "2a339262c03566a28ad2ca36fc29107856636bbd2190798ef48685a8afd25906",
+   "model": "t01_thunder1"
+  }
+ }
+}

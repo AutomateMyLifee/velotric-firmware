@@ -533,7 +533,7 @@ class VelotricBLE:
         exactly: in the captured OTA session EVERY phone write is ATT opcode
         0x52 (Write Command) and the bike sends zero ATT Write-Responses.
         Using write-with-response hangs once the 0xA3 handshake has armed
-        update mode (live-tested 2026-12-28: the bike never answers the
+        update mode (live-tested: the bike never answers the
         Write Request and bleak blocks forever).
 
         stop_cmds: stop collecting as soon as a frame with one of these

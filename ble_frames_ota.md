@@ -1,4 +1,4 @@
-# Velotric BLE OTA / Firmware Update — Research Notes (2026-12-27)
+# Velotric BLE OTA / Firmware Update — Research Notes
 
 Sources: decompiled Android app (`captures/blutter_out/asm/`), live API probing,
 S3 bucket listing. Firmware archive: `firmware/bin/` (25 binaries + `manifest.json` with sha256).
@@ -21,7 +21,7 @@ variants and packages that bundle a BMS image.
 
 **The binaries are on a public S3 bucket** (no auth): `velotric-oms.s3.amazonaws.com/vehicle/firmware/`.
 Listable via `?list-type=2&prefix=vehicle/firmware/`. 25 .bin files (~5.9 MB
-total), all dated 2023-06-14. Prefixes:
+total), all from one vendor batch. Prefixes:
 
 | Prefix | Component (guess) | Note |
 |---|---|---|
@@ -91,7 +91,7 @@ Risks: brick, app race (only one BLE connection), the bike must be idle
 
 ---
 
-# R01 (our bike) firmware + display analysis — 2026-12-28 follow-up
+# R01 (our bike) firmware + display analysis follow-up
 
 ## Real R01 firmware location (newer than the T01-era `vehicle/firmware/`)
 
@@ -99,7 +99,7 @@ Risks: brick, app race (only one BLE connection), the bike must be idle
 
 | File | Size | Notes |
 |---|---|---|
-| `SWDP-DT-R01-1-V040.bin` | 252,388 | **Display head unit**, newest (2026-11-27) |
+| `SWDP-DT-R01-1-V040.bin` | 252,388 | **Display head unit**, newest |
 | `SWUI-DT-R01-1-V011.bin` | 3,441,212 | **UI resource pack** (bitmaps/glyphs) |
 | `SWMC-LC-R01-1-V013_20260730.bin` | 102,460 | Motor controller — **byte-exact the file the app pushed in our captured OTA** (CRC8 match) |
 | `SWBL-FM-R01-0-V006-UP.bin` | 120,640 | BMS |
@@ -157,7 +157,7 @@ format RE; editing text doesn't touch this file.
   and testing the update script offline.
 
 
-## Target IDs (from app const map, blutter `pp+0x18210`) — 2026-12-28
+## Target IDs (from app const map, blutter `pp+0x18210`)
 
 `Map<int, String>(8)`: **1=DP** (Display), **2=MC** (Motor Controller),
 **3=BL** (BMS), 4=PB, 5=LK (unknown — lock?), **6=BE** (Bluetooth),
@@ -181,7 +181,7 @@ session from the S3 `SWMC-LC-R01-1-V013` file yields byte-identical frames —
 Checksum formula `0xB0 ^ cmd ^ seq ^ payload…` verified on every frame type.
 
 
-## Model-code mapping + folder layout (2026-12-28)
+## Model-code mapping + folder layout
 
 File naming: `SW<component>-<vendor>-<MODEL>-<ver>`. The app contains no
 marketing names (they come from the cloud API); codes identified from app
@@ -262,7 +262,7 @@ scaled?), and note the 0x76 riding stream also has an HR field that should
 reflect it.
 
 
-## Captured display OTA (V037 → V040) — FULL validation, 2026-12-28
+## Captured display OTA (V037 → V040) — FULL validation
 
 Capture: `captures/btsnoop_hci_update-display-v037-to-v040.log` (app-initiated).
 **Our flasher reproduces the entire session byte-identically**: 0x52 start
@@ -292,7 +292,7 @@ Implication for experiments: the bike is now on V040, so the zero-delta
 rehearsal and first patch test target **V040**.
 
 
-## Zero-delta rehearsal FAILED — update error 0x04 (2026-12-28)
+## Zero-delta rehearsal FAILED — update error 0x04
 
 Attempt log: `captures/update-attempt-log_1-failed.log`. Re-flashing V040 onto a
 display already running V040: 0x52/0x53 accepted ([01][00] OK, plus 0xA2
@@ -378,7 +378,7 @@ then sends chunks (and aborts cleanly if no 0xA2 appears). The
 type-the-filename confirmation prompt was removed on request.
 
 
-## Full re-validation before attempt 3 (2026-12-28)
+## Full re-validation before attempt 3
 
 Replayed the entire captured session against the current flasher:
 prelude 13/13, 0x52, 0xA3 echo (from the bike's 0xA2 payload),
@@ -393,7 +393,7 @@ queue. The 0x5A "progress" burst is a completion report, not a live install
 bar (the FM writes the image during chunk transfer).
 
 
-## Attempt 3 hang: write-with-response (2026-12-28)
+## Attempt 3 hang: write-with-response
 
 After the 0xA3 handshake the script hung at the chunk writes: the bike showed
 "updating", script idle. Capture analysis of the ATT layer: EVERY phone write
@@ -409,7 +409,7 @@ each frame returns as soon as its expected reply lands (0xA2 for the 0x52,
 window.
 
 
-## Attempt 3: parser bug at 12% — chunk-ack progress byte = 0x0C (2026-12-28)
+## Attempt 3: parser bug at 12% — chunk-ack progress byte = 0x0C
 
 Attempt 3 (with prelude + 0xA3 handshake + Write Commands) transferred chunks
 1-128 perfectly (`0x55 [00][progress]` climbing 0->11%, bike % in lockstep),
@@ -431,7 +431,7 @@ NOTE: any other CA85 client's frame parser may share this 0x0C-in-payload
 flaw — check before relying on it.
 
 
-## Attempt 4: SUCCESS — full validated transfer sequence (2026-12-28)
+## Attempt 4: SUCCESS — full validated transfer sequence
 
 `captures/update-attempt-log_4-success.log`: 1070/1070 chunks, bike progress
 0->100% in lockstep (0x55 [00][pct] every 10 chunks), 0x56 -> 0x57 [00] ack,
@@ -446,7 +446,7 @@ mode prelude (queries as the app sends them) -> 0x52 [04|00|03|crc|target]
 
 ---
 
-# FINAL PROTOCOL REFERENCE — validated end-to-end 2026-12-28 (attempt 4)
+# FINAL PROTOCOL REFERENCE — validated end-to-end (attempt 4)
 
 Everything above is the discovery narrative; THIS section is the distilled
 spec. Source of truth: the app capture + our successful attempt-4 log.

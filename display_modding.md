@@ -1,4 +1,4 @@
-# SWDP display firmware modding — RE notes (2026-12-28, target: "*W" power stat)
+# SWDP display firmware modding — RE notes (target: "*W" power stat)
 
 Goal: draw battery-drain watts (e.g. "34W", no prefilled 0s, "*W" style like
 the clock) in the bottom-left of the main screen, clock-like font. Stock
@@ -73,7 +73,7 @@ first invalid byte (bug that invalidated early scans).
 5. Keep version header stock; recompute CRC8 (flasher does); test with
    --dry-run then zero-risk reflash of current image, then the mod.
 
-## Main screen layout (USER-CONFIRMED from manual photo, 2026-12-28)
+## Main screen layout (USER-CONFIRMED from manual photo)
 
 - Top bar L→R: battery icon, "100%" text, chain-link (connection) icon,
   headlight icon, auto-brightness icon, cruise icon, USB-power icon,
@@ -84,7 +84,7 @@ first invalid byte (bug that invalidated early scans).
 - Bottom: page dot (center) only; error code bottom-right when active.
   BOTTOM-LEFT CORNER IS EMPTY = the "*W" target spot (user request).
 
-### PROBE-A RESULTS (flashed, reverted to stock — 2026-12-28)
+### PROBE-A RESULTS (flashed, reverted to stock)
 
 - Upload + flash + boot worked; bike recovered fine on stock reflash.
 - The POWER PAGE (rider/bike power combined) rendered mangled + navigation
@@ -127,13 +127,13 @@ was -> FUN_0801ee08 widget reset) now -> UNMODIFIED FUN_080165b8.
 
 ## PROGRESS LOG
 
-- 2026-12-28: probe-A flashed -> power page mangled (080165b8 IS live =
+- probe-A flashed -> power page mangled (080165b8 IS live =
   power page renderer); user reflashed stock, all normal. Details above.
-- 2026-12-28: probe-B (pure BL redirect, no overwrite) flashed -> NO
+- probe-B (pure BL redirect, no overwrite) flashed -> NO
   visible change: marks draw mid-screen where the main page repaints
   buries them, and only fire on speed-change events (user likely checked
   stationary). No harm done.
-- 2026-12-28: probe-C built (NOT yet flashed): cave found + verified —
+- probe-C built (NOT yet flashed): cave found + verified —
   file 0x2E80A-0x2E84A, flash 0x080366F2, 65B alignment gap between the
   calendar tables (0x8036570, fixed 0x60-byte stack copy, bounded) and
   the u16 struct tables; zero references from all 1891 pool slots.
@@ -141,8 +141,8 @@ was -> FUN_0801ee08 widget reset) now -> UNMODIFIED FUN_080165b8.
   NEXT: user flashes probe-C, rides/spins wheel, photographs main page
   -> orientation + hook validation. Also wants stock power-page photo
   (unit labels 0x63/0x6e + zero-state look).
-- 2026-12-28: SIDE QUEST (user): HA button entity to power off the bike
-  via BLE. Parked the watts mod here; resumed after side quest.
+- SIDE QUEST: power-off-the-bike button via BLE (0x5b probe).
+  Parked the watts mod for it.
 
 ## Next steps
 
@@ -155,8 +155,8 @@ was -> FUN_0801ee08 widget reset) now -> UNMODIFIED FUN_080165b8.
 3. Final mod: hook -> draw watts digits + W icon bottom-left,
    leading zeros erased (op 3), stock version header kept.
    DATA SOURCE MUST BE **BIKE POWER** (motor/battery output = battery
-   drain W) — NOT RIDER POWER (pedaling watts). User-confirmed 2026-12-28.
-   USER DESIGN DECISIONS (2026-12-28):
+   drain W) — NOT RIDER POWER (pedaling watts). User-confirmed.
+   USER DESIGN DECISIONS:
    - At zero watts show a literal "0W" (force normal digit path; do NOT
      use the stock zero-state: 0x8e 160x52 placeholder + 0x6e indicator).
    - Font must be SMALLER than the power page's digits — target the

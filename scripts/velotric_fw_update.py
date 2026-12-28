@@ -48,7 +48,7 @@ NAME_BY_ID = {v: k for k, v in TARGET_BY_CODE.items()}
 # 4476-4510 of the successful V037->V040 capture, checksums verified).
 # REQUIRED: without this prelude the bike acks 0x53 OK but enters the
 # "firmware file error" state 0x04 and never stores chunks (proved by
-# velotric_ota_probe.py phase experiments, 2026-12-28).
+# velotric_ota_probe.py phase experiments).
 APP_PRELUDE = [
     ("0x72 batt sub1", "ca85720101c20c"),
     ("0x72 batt sub2", "ca85720102c10c"),
